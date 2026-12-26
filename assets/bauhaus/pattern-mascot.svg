@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OLED Saver Bauhaus pack - original project work, CC0-1.0.
+     Pattern preview "mascot" (320 x 200, dark ground): geometric owl built from an arch body, circle head,
+     triangle ear tufts, half-disc wings, concentric eyes and a kite beak, under a crescent moon.
+     Swap colors by overriding bh-bg bh-ink bh-red bh-yellow bh-blue or the .bh-* palette classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="bh-svg bh-on-dark" viewBox="0 0 320 200" width="320" height="200" role="img" aria-labelledby="bh-mascot-title">
+  <title id="bh-mascot-title">Bauhaus owl mascot</title>
+  <style>
+    svg.bh-svg.bh-on-light { --bh-bg:#F3F0EA; --bh-ink:#1C1B19; --bh-red:#E63326; --bh-yellow:#F4C430; --bh-blue:#1E4FD8; }
+    svg.bh-svg.bh-on-dark { --bh-bg:#121212; --bh-ink:#F3F0EA; --bh-red:#FF4438; --bh-yellow:#FFD23F; --bh-blue:#4D7CFF; }
+    .bh-bg { fill: var(--bh-bg, #121212); }
+    .bh-ink { fill: var(--bh-ink, #F3F0EA); }
+    .bh-red { fill: var(--bh-red, #FF4438); }
+    .bh-yellow { fill: var(--bh-yellow, #FFD23F); }
+    .bh-blue { fill: var(--bh-blue, #4D7CFF); }
+    .bh-stroke-bg { stroke: var(--bh-bg, #121212); }
+    .bh-stroke-ink { stroke: var(--bh-ink, #F3F0EA); }
+    .bh-stroke-red { stroke: var(--bh-red, #FF4438); }
+    .bh-stroke-yellow { stroke: var(--bh-yellow, #FFD23F); }
+    .bh-stroke-blue { stroke: var(--bh-blue, #4D7CFF); }
+  </style>
+  <rect width="320" height="200" class="bh-bg" fill="#121212"/>
+
+  <!-- night-sky decor: crescent moon (yellow disc cut by a bg disc) -->
+  <circle cx="52" cy="42" r="17" class="bh-yellow" fill="#FFD23F"/>
+  <circle cx="60" cy="36" r="15" class="bh-bg" fill="#121212"/>
+
+  <!-- sparkles -->
+  <g class="bh-ink" fill="#F3F0EA">
+    <path transform="translate(262 26) scale(1.1)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z"/>
+    <path transform="translate(238 96) scale(0.6)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z"/>
+    <circle cx="286" cy="104" r="2"/>
+    <circle cx="94" cy="20" r="1.8"/>
+  </g>
+  <g class="bh-yellow" fill="#FFD23F">
+    <path transform="translate(292 60) scale(0.8)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z"/>
+    <path transform="translate(76 114) scale(0.6)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z"/>
+    <circle cx="22" cy="60" r="2.2"/>
+  </g>
+  <g class="bh-blue" fill="#4D7CFF">
+    <path transform="translate(32 98) scale(0.8)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z"/>
+    <circle cx="246" cy="48" r="2"/>
+    <circle cx="260" cy="140" r="2.4"/>
+    <circle cx="271" cy="140" r="2.4"/>
+    <circle cx="282" cy="140" r="2.4"/>
+    <circle cx="293" cy="140" r="2.4"/>
+    <circle cx="260" cy="151" r="2.4"/>
+    <circle cx="271" cy="151" r="2.4"/>
+    <circle cx="282" cy="151" r="2.4"/>
+    <circle cx="293" cy="151" r="2.4"/>
+    <circle cx="260" cy="162" r="2.4"/>
+    <circle cx="271" cy="162" r="2.4"/>
+    <circle cx="282" cy="162" r="2.4"/>
+    <circle cx="293" cy="162" r="2.4"/>
+  </g>
+
+  <!-- red corner quarter disc, bottom-left -->
+  <path d="M0 200V168A32 32 0 0 1 32 200Z" class="bh-red" fill="#FF4438"/>
+
+  <!-- owl: ear tufts -->
+  <path d="M114 54 102 12 148 34Z" class="bh-ink" fill="#F3F0EA"/>
+  <path d="M206 54 218 12 172 34Z" class="bh-ink" fill="#F3F0EA"/>
+
+  <!-- owl: half-disc wings -->
+  <path d="M106 138A22 22 0 0 0 106 182Z" class="bh-red" fill="#FF4438"/>
+  <path d="M214 138A22 22 0 0 1 214 182Z" class="bh-red" fill="#FF4438"/>
+
+  <!-- owl: arch body -->
+  <path d="M106 180V126A54 54 0 0 1 214 126V180Z" class="bh-blue" fill="#4D7CFF"/>
+
+  <!-- owl: belly panel with staggered bg feather dots -->
+  <path d="M134 180V154A26 26 0 0 1 186 154V180Z" class="bh-ink" fill="#F3F0EA"/>
+  <g class="bh-bg" fill="#121212">
+    <circle cx="146" cy="150" r="2.3"/>
+    <circle cx="155.3" cy="150" r="2.3"/>
+    <circle cx="164.7" cy="150" r="2.3"/>
+    <circle cx="174" cy="150" r="2.3"/>
+    <circle cx="146" cy="160" r="2.3"/>
+    <circle cx="155.3" cy="160" r="2.3"/>
+    <circle cx="164.7" cy="160" r="2.3"/>
+    <circle cx="174" cy="160" r="2.3"/>
+    <circle cx="146" cy="170" r="2.3"/>
+    <circle cx="155.3" cy="170" r="2.3"/>
+    <circle cx="164.7" cy="170" r="2.3"/>
+    <circle cx="174" cy="170" r="2.3"/>
+  </g>
+
+  <!-- owl: feet -->
+  <g class="bh-yellow" fill="#FFD23F">
+    <rect x="130" y="180" width="6" height="8"/>
+    <rect x="138" y="180" width="6" height="8"/>
+    <rect x="146" y="180" width="6" height="8"/>
+    <rect x="168" y="180" width="6" height="8"/>
+    <rect x="176" y="180" width="6" height="8"/>
+    <rect x="184" y="180" width="6" height="8"/>
+  </g>
+
+  <!-- owl: yellow head -->
+  <circle cx="160" cy="84" r="48" class="bh-yellow" fill="#FFD23F"/>
+
+  <!-- owl: eyes (ink discs outlined in bg, bg pupils, ink highlights) -->
+  <circle cx="134" cy="82" r="18" class="bh-ink bh-stroke-bg" fill="#F3F0EA" stroke="#121212" stroke-width="3"/>
+  <circle cx="186" cy="82" r="18" class="bh-ink bh-stroke-bg" fill="#F3F0EA" stroke="#121212" stroke-width="3"/>
+  <circle cx="137" cy="84" r="7.5" class="bh-bg" fill="#121212"/>
+  <circle cx="183" cy="84" r="7.5" class="bh-bg" fill="#121212"/>
+  <circle cx="139.5" cy="81" r="2" class="bh-ink" fill="#F3F0EA"/>
+  <circle cx="185.5" cy="81" r="2" class="bh-ink" fill="#F3F0EA"/>
+
+  <!-- owl: red kite beak -->
+  <path d="M160 84 169 93 160 108 151 93Z" class="bh-red" fill="#FF4438"/>
+</svg>

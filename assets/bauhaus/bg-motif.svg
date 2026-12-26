@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OLED Saver Bauhaus pack - original project work, CC0-1.0.
+     Dessau-style decorative tile (480 x 320, seamless when repeated): striped quarter-circle fan,
+     big blue circle, ink dot grid, diagonal ink stripes and overlapping red/yellow/ink triangles.
+     Swap colors by overriding bh-bg bh-ink bh-red bh-yellow bh-blue or the .bh-* palette classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="bh-svg bh-on-light" viewBox="0 0 480 320" width="480" height="320" role="img" aria-labelledby="bh-motif-title">
+  <title id="bh-motif-title">Bauhaus geometric motif tile</title>
+  <defs>
+    <clipPath id="bh-motif-stripes-clip">
+      <rect x="0" y="160" width="160" height="160"/>
+    </clipPath>
+  </defs>
+  <style>
+    svg.bh-svg.bh-on-light { --bh-bg:#F3F0EA; --bh-ink:#1C1B19; --bh-red:#E63326; --bh-yellow:#F4C430; --bh-blue:#1E4FD8; }
+    svg.bh-svg.bh-on-dark { --bh-bg:#121212; --bh-ink:#F3F0EA; --bh-red:#FF4438; --bh-yellow:#FFD23F; --bh-blue:#4D7CFF; }
+    .bh-bg { fill: var(--bh-bg, #F3F0EA); }
+    .bh-ink { fill: var(--bh-ink, #1C1B19); }
+    .bh-red { fill: var(--bh-red, #E63326); }
+    .bh-yellow { fill: var(--bh-yellow, #F4C430); }
+    .bh-blue { fill: var(--bh-blue, #1E4FD8); }
+    .bh-stroke-bg { stroke: var(--bh-bg, #F3F0EA); }
+    .bh-stroke-ink { stroke: var(--bh-ink, #1C1B19); }
+    .bh-stroke-red { stroke: var(--bh-red, #E63326); }
+    .bh-stroke-yellow { stroke: var(--bh-yellow, #F4C430); }
+    .bh-stroke-blue { stroke: var(--bh-blue, #1E4FD8); }
+  </style>
+  <!-- off-white ground -->
+  <rect width="480" height="320" class="bh-bg" fill="#F3F0EA"/>
+  <!-- big blue circle -->
+  <circle cx="336" cy="152" r="100" class="bh-blue" fill="#1E4FD8"/>
+  <!-- striped quarter-circle fan anchored top-left: red / bg / red / yellow core -->
+  <path d="M0 0H160A160 160 0 0 1 0 160Z" class="bh-red" fill="#E63326"/>
+  <path d="M0 0H120A120 120 0 0 1 0 120Z" class="bh-bg" fill="#F3F0EA"/>
+  <path d="M0 0H80A80 80 0 0 1 0 80Z" class="bh-red" fill="#E63326"/>
+  <path d="M0 0H40A40 40 0 0 1 0 40Z" class="bh-yellow" fill="#F4C430"/>
+  <!-- diagonal ink stripes, 45 degrees, clipped to the bottom-left 160 px square -->
+  <g clip-path="url(#bh-motif-stripes-clip)" class="bh-stroke-ink" fill="none" stroke="#1C1B19" stroke-width="9" stroke-linecap="butt">
+    <path d="M164 0 -156 320"/>
+    <path d="M192 0 -128 320"/>
+    <path d="M220 0 -100 320"/>
+    <path d="M248 0 -72 320"/>
+    <path d="M276 0 -44 320"/>
+    <path d="M304 0 -16 320"/>
+    <path d="M332 0 12 320"/>
+    <path d="M360 0 40 320"/>
+    <path d="M388 0 68 320"/>
+    <path d="M416 0 96 320"/>
+    <path d="M444 0 124 320"/>
+    <path d="M472 0 152 320"/>
+  </g>
+  <!-- ink dot grid, top centre -->
+  <g class="bh-ink" fill="#1C1B19">
+    <circle cx="188" cy="24" r="4.5"/>
+    <circle cx="212" cy="24" r="4.5"/>
+    <circle cx="236" cy="24" r="4.5"/>
+    <circle cx="260" cy="24" r="4.5"/>
+    <circle cx="188" cy="48" r="4.5"/>
+    <circle cx="212" cy="48" r="4.5"/>
+    <circle cx="236" cy="48" r="4.5"/>
+    <circle cx="260" cy="48" r="4.5"/>
+    <circle cx="188" cy="72" r="4.5"/>
+    <circle cx="212" cy="72" r="4.5"/>
+    <circle cx="236" cy="72" r="4.5"/>
+    <circle cx="260" cy="72" r="4.5"/>
+  </g>
+  <!-- yellow triangle overlapping the lower-left of the blue circle -->
+  <path d="M288 204 228 304H348Z" class="bh-yellow" fill="#F4C430"/>
+  <!-- split square, bottom right: ink upper-left triangle + red lower-right triangle -->
+  <path d="M404 244H468L404 308Z" class="bh-ink" fill="#1C1B19"/>
+  <path d="M468 244V308H404Z" class="bh-red" fill="#E63326"/>
+</svg>

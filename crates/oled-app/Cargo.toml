@@ -1,0 +1,13 @@
+[package]
+name = "oled-app"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "oled-saver"
+path = "src/main.rs"
+
+[dependencies]
+oled-core = { path = "../oled-core" }
+oled-platform = { path = "../oled-platform" }
+windows.workspace = true

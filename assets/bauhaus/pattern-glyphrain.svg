@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OLED Saver Bauhaus pack - original project work, CC0-1.0.
+     Pattern preview "glyphRain" (320 x 200, dark ground): columns of geometric glyphs
+     (squares, rings, triangles, quarter discs, diamonds, plus signs, half discs) falling in streams.
+     Swap colors by overriding bh-bg bh-ink bh-red bh-yellow bh-blue or the .bh-* palette classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="bh-svg bh-on-dark" viewBox="0 0 320 200" width="320" height="200" role="img" aria-labelledby="bh-glyphrain-title">
+  <title id="bh-glyphrain-title">Glyph Rain screensaver pattern</title>
+  <style>
+    svg.bh-svg.bh-on-light { --bh-bg:#F3F0EA; --bh-ink:#1C1B19; --bh-red:#E63326; --bh-yellow:#F4C430; --bh-blue:#1E4FD8; }
+    svg.bh-svg.bh-on-dark { --bh-bg:#121212; --bh-ink:#F3F0EA; --bh-red:#FF4438; --bh-yellow:#FFD23F; --bh-blue:#4D7CFF; }
+    .bh-bg { fill: var(--bh-bg, #121212); }
+    .bh-ink { fill: var(--bh-ink, #F3F0EA); }
+    .bh-red { fill: var(--bh-red, #FF4438); }
+    .bh-yellow { fill: var(--bh-yellow, #FFD23F); }
+    .bh-blue { fill: var(--bh-blue, #4D7CFF); }
+    .bh-stroke-bg { stroke: var(--bh-bg, #121212); }
+    .bh-stroke-ink { stroke: var(--bh-ink, #F3F0EA); }
+    .bh-stroke-red { stroke: var(--bh-red, #FF4438); }
+    .bh-stroke-yellow { stroke: var(--bh-yellow, #FFD23F); }
+    .bh-stroke-blue { stroke: var(--bh-blue, #4D7CFF); }
+  </style>
+  <rect width="320" height="200" class="bh-bg" fill="#121212"/>
+
+  <!-- loose falling pixels between the streams -->
+  <circle cx="34" cy="112" r="2.5" class="bh-blue" fill="#4D7CFF"/>
+  <circle cx="114" cy="150" r="2" class="bh-ink" fill="#F3F0EA"/>
+  <circle cx="194" cy="34" r="2.5" class="bh-red" fill="#FF4438"/>
+  <circle cx="274" cy="122" r="2.5" class="bh-yellow" fill="#FFD23F"/>
+  <rect x="276" y="170" width="4" height="4" class="bh-blue" fill="#4D7CFF"/>
+
+  <!-- column 0 (x = 8): square ink, diamond blue, triangle-down yellow -->
+  <g transform="translate(8 8)" class="bh-ink" fill="#F3F0EA"><path d="M0 0H24V24H0Z"/></g>
+  <g transform="translate(8 40)" class="bh-blue" fill="#4D7CFF"><path d="M12 0 24 12 12 24 0 12Z"/></g>
+  <g transform="translate(8 72)" class="bh-yellow" fill="#FFD23F"><path d="M0 0H24L12 24Z"/></g>
+
+  <!-- column 1 (x = 48): half-disc ink, square blue, quarter blue, ring yellow -->
+  <g transform="translate(48 40)" class="bh-ink" fill="#F3F0EA"><path d="M0 24A12 12 0 0 1 24 24Z"/></g>
+  <g transform="translate(48 72)" class="bh-blue" fill="#4D7CFF"><path d="M0 0H24V24H0Z"/></g>
+  <g transform="translate(48 104)" class="bh-blue" fill="#4D7CFF"><path d="M0 0H24A24 24 0 0 1 0 24Z"/></g>
+  <g transform="translate(48 136)" class="bh-yellow" fill="#FFD23F"><path fill-rule="evenodd" d="M12 0A12 12 0 1 0 12 24A12 12 0 1 0 12 0ZM12 5A7 7 0 1 1 12 19A7 7 0 1 1 12 5Z"/></g>
+
+  <!-- column 2 (x = 88): quarter blue, triangle-up yellow -->
+  <g transform="translate(88 8)" class="bh-blue" fill="#4D7CFF"><path d="M0 0H24A24 24 0 0 1 0 24Z"/></g>
+  <g transform="translate(88 40)" class="bh-yellow" fill="#FFD23F"><path d="M12 1 24 24H0Z"/></g>
+
+  <!-- column 3 (x = 128): plus blue, square blue, diamond red, triangle-up yellow -->
+  <g transform="translate(128 72)" class="bh-blue" fill="#4D7CFF"><path d="M8 0H16V8H24V16H16V24H8V16H0V8H8Z"/></g>
+  <g transform="translate(128 104)" class="bh-blue" fill="#4D7CFF"><path d="M0 0H24V24H0Z"/></g>
+  <g transform="translate(128 136)" class="bh-red" fill="#FF4438"><path d="M12 0 24 12 12 24 0 12Z"/></g>
+  <g transform="translate(128 168)" class="bh-yellow" fill="#FFD23F"><path d="M12 1 24 24H0Z"/></g>
+
+  <!-- column 4 (x = 168): triangle-up ink, quarter blue, half-disc yellow -->
+  <g transform="translate(168 8)" class="bh-ink" fill="#F3F0EA"><path d="M12 1 24 24H0Z"/></g>
+  <g transform="translate(168 40)" class="bh-blue" fill="#4D7CFF"><path d="M0 0H24A24 24 0 0 1 0 24Z"/></g>
+  <g transform="translate(168 72)" class="bh-yellow" fill="#FFD23F"><path d="M0 24A12 12 0 0 1 24 24Z"/></g>
+
+  <!-- column 5 (x = 208): diamond ink, ring blue, triangle-down blue, plus yellow -->
+  <g transform="translate(208 8)" class="bh-ink" fill="#F3F0EA"><path d="M12 0 24 12 12 24 0 12Z"/></g>
+  <g transform="translate(208 40)" class="bh-blue" fill="#4D7CFF"><path fill-rule="evenodd" d="M12 0A12 12 0 1 0 12 24A12 12 0 1 0 12 0ZM12 5A7 7 0 1 1 12 19A7 7 0 1 1 12 5Z"/></g>
+  <g transform="translate(208 72)" class="bh-blue" fill="#4D7CFF"><path d="M0 0H24L12 24Z"/></g>
+  <g transform="translate(208 104)" class="bh-yellow" fill="#FFD23F"><path d="M8 0H16V8H24V16H16V24H8V16H0V8H8Z"/></g>
+
+  <!-- column 6 (x = 248): dot blue, triangle-down blue, square yellow -->
+  <g transform="translate(248 72)" class="bh-blue" fill="#4D7CFF"><path d="M12 6A6 6 0 1 0 12 18A6 6 0 1 0 12 6Z"/></g>
+  <g transform="translate(248 104)" class="bh-blue" fill="#4D7CFF"><path d="M0 0H24L12 24Z"/></g>
+  <g transform="translate(248 136)" class="bh-yellow" fill="#FFD23F"><path d="M0 0H24V24H0Z"/></g>
+
+  <!-- column 7 (x = 288): long stream - square blue, ring blue, triangle-up ink, quarter blue, plus blue, half-disc yellow -->
+  <g transform="translate(288 8)" class="bh-blue" fill="#4D7CFF"><path d="M0 0H24V24H0Z"/></g>
+  <g transform="translate(288 40)" class="bh-blue" fill="#4D7CFF"><path fill-rule="evenodd" d="M12 0A12 12 0 1 0 12 24A12 12 0 1 0 12 0ZM12 5A7 7 0 1 1 12 19A7 7 0 1 1 12 5Z"/></g>
+  <g transform="translate(288 72)" class="bh-ink" fill="#F3F0EA"><path d="M12 1 24 24H0Z"/></g>
+  <g transform="translate(288 104)" class="bh-blue" fill="#4D7CFF"><path d="M0 0H24A24 24 0 0 1 0 24Z"/></g>
+  <g transform="translate(288 136)" class="bh-blue" fill="#4D7CFF"><path d="M8 0H16V8H24V16H16V24H8V16H0V8H8Z"/></g>
+  <g transform="translate(288 168)" class="bh-yellow" fill="#FFD23F"><path d="M0 24A12 12 0 0 1 24 24Z"/></g>
+</svg>

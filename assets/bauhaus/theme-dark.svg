@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OLED Saver Bauhaus pack - original project work, CC0-1.0.
+     Dark theme card (120 x 80): yellow crescent moon and geometric stars over a blue mountain,
+     ink horizon, four palette swatches (ink, red, yellow, blue) on the #121212 tile.
+     Swap colors by overriding bh-bg bh-ink bh-red bh-yellow bh-blue or the .bh-* palette classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="bh-svg bh-on-dark" viewBox="0 0 120 80" width="120" height="80" role="img" aria-labelledby="bh-theme-dark-title">
+  <title id="bh-theme-dark-title">Dark theme swatch card</title>
+  <style>
+    svg.bh-svg.bh-on-light { --bh-bg:#F3F0EA; --bh-ink:#1C1B19; --bh-red:#E63326; --bh-yellow:#F4C430; --bh-blue:#1E4FD8; }
+    svg.bh-svg.bh-on-dark { --bh-bg:#121212; --bh-ink:#F3F0EA; --bh-red:#FF4438; --bh-yellow:#FFD23F; --bh-blue:#4D7CFF; }
+    .bh-bg { fill: var(--bh-bg, #121212); }
+    .bh-ink { fill: var(--bh-ink, #F3F0EA); }
+    .bh-red { fill: var(--bh-red, #FF4438); }
+    .bh-yellow { fill: var(--bh-yellow, #FFD23F); }
+    .bh-blue { fill: var(--bh-blue, #4D7CFF); }
+    .bh-stroke-bg { stroke: var(--bh-bg, #121212); }
+    .bh-stroke-ink { stroke: var(--bh-ink, #F3F0EA); }
+    .bh-stroke-red { stroke: var(--bh-red, #FF4438); }
+    .bh-stroke-yellow { stroke: var(--bh-yellow, #FFD23F); }
+    .bh-stroke-blue { stroke: var(--bh-blue, #4D7CFF); }
+  </style>
+  <!-- card -->
+  <rect x="3" y="3" width="114" height="74" class="bh-bg bh-stroke-ink" fill="#121212" stroke="#F3F0EA" stroke-width="3"/>
+  <!-- crescent moon: yellow disc cut by a bg-coloured disc -->
+  <circle cx="34" cy="27" r="13" class="bh-yellow" fill="#FFD23F"/>
+  <circle cx="41" cy="22" r="11.5" class="bh-bg" fill="#121212"/>
+  <!-- stars -->
+  <path transform="translate(68 18)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z" class="bh-yellow" fill="#FFD23F"/>
+  <path transform="translate(91 31) scale(0.7)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z" class="bh-ink" fill="#F3F0EA"/>
+  <circle cx="58" cy="35" r="2" class="bh-blue" fill="#4D7CFF"/>
+  <circle cx="104" cy="16" r="1.8" class="bh-ink" fill="#F3F0EA"/>
+  <!-- blue mountain -->
+  <path d="M74 47.5 88 27 104 47.5Z" class="bh-blue" fill="#4D7CFF"/>
+  <!-- ink horizon -->
+  <path d="M12 47.5H108" fill="none" stroke="#F3F0EA" stroke-width="2.5" stroke-linecap="butt" class="bh-stroke-ink"/>
+  <!-- palette swatches: ink, red, yellow, blue -->
+  <rect x="13" y="59" width="22" height="10" class="bh-ink" fill="#F3F0EA"/>
+  <rect x="37" y="59" width="22" height="10" class="bh-red" fill="#FF4438"/>
+  <rect x="61" y="59" width="22" height="10" class="bh-yellow" fill="#FFD23F"/>
+  <rect x="85" y="59" width="22" height="10" class="bh-blue" fill="#4D7CFF"/>
+</svg>

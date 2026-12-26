@@ -1,0 +1,13 @@
+# Rust build output
+/target/
+**/*.rs.bk
+*.pdb
+
+# Packaging output
+/dist/
+/package/
+*.zip
+
+# Local runtime data
+*.log
+crash-*.log

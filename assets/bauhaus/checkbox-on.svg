@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OLED Saver Bauhaus pack - original project work, CC0-1.0.
+     Checked box: blue tile, ink square outline and a square-capped yellow geometric tick.
+     Swap colors by overriding bh-bg bh-ink bh-red bh-yellow bh-blue or the .bh-* palette classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="bh-svg bh-on-light" viewBox="0 0 32 32" width="32" height="32" role="img" aria-labelledby="bh-checkbox-on-title">
+  <title id="bh-checkbox-on-title">Checked checkbox</title>
+  <style>
+    svg.bh-svg.bh-on-light { --bh-bg:#F3F0EA; --bh-ink:#1C1B19; --bh-red:#E63326; --bh-yellow:#F4C430; --bh-blue:#1E4FD8; }
+    svg.bh-svg.bh-on-dark { --bh-bg:#121212; --bh-ink:#F3F0EA; --bh-red:#FF4438; --bh-yellow:#FFD23F; --bh-blue:#4D7CFF; }
+    .bh-bg { fill: var(--bh-bg, #F3F0EA); }
+    .bh-ink { fill: var(--bh-ink, #1C1B19); }
+    .bh-red { fill: var(--bh-red, #E63326); }
+    .bh-yellow { fill: var(--bh-yellow, #F4C430); }
+    .bh-blue { fill: var(--bh-blue, #1E4FD8); }
+    .bh-stroke-bg { stroke: var(--bh-bg, #F3F0EA); }
+    .bh-stroke-ink { stroke: var(--bh-ink, #1C1B19); }
+    .bh-stroke-red { stroke: var(--bh-red, #E63326); }
+    .bh-stroke-yellow { stroke: var(--bh-yellow, #F4C430); }
+    .bh-stroke-blue { stroke: var(--bh-blue, #1E4FD8); }
+  </style>
+  <rect x="3" y="3" width="26" height="26" class="bh-blue" fill="#1E4FD8"/>
+  <rect x="3" y="3" width="26" height="26" fill="none" stroke="#1C1B19" stroke-width="3" stroke-linejoin="miter" class="bh-stroke-ink"/>
+  <path d="M8.5 15.5 13.5 20.5 23.5 10.5" fill="none" stroke="#F4C430" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter" class="bh-stroke-yellow"/>
+</svg>

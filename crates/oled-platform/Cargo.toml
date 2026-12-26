@@ -1,0 +1,10 @@
+[package]
+name = "oled-platform"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+oled-core = { path = "../oled-core" }
+serde.workspace = true
+serde_json.workspace = true
+windows = { workspace = true, features = ["Win32_System_Wmi"] }

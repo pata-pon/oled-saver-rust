@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OLED Saver Bauhaus pack - original project work, CC0-1.0.
+     Pattern preview "aquarium" (320 x 200, dark ground): five geometric half-disc fish with triangle tails,
+     ring bubbles, a red quarter-circle coral fan, capsule seaweed and a blue seabed strip.
+     Swap colors by overriding bh-bg bh-ink bh-red bh-yellow bh-blue or the .bh-* palette classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="bh-svg bh-on-dark" viewBox="0 0 320 200" width="320" height="200" role="img" aria-labelledby="bh-aquarium-title">
+  <title id="bh-aquarium-title">Aquarium screensaver pattern</title>
+  <style>
+    svg.bh-svg.bh-on-light { --bh-bg:#F3F0EA; --bh-ink:#1C1B19; --bh-red:#E63326; --bh-yellow:#F4C430; --bh-blue:#1E4FD8; }
+    svg.bh-svg.bh-on-dark { --bh-bg:#121212; --bh-ink:#F3F0EA; --bh-red:#FF4438; --bh-yellow:#FFD23F; --bh-blue:#4D7CFF; }
+    .bh-bg { fill: var(--bh-bg, #121212); }
+    .bh-ink { fill: var(--bh-ink, #F3F0EA); }
+    .bh-red { fill: var(--bh-red, #FF4438); }
+    .bh-yellow { fill: var(--bh-yellow, #FFD23F); }
+    .bh-blue { fill: var(--bh-blue, #4D7CFF); }
+    .bh-stroke-bg { stroke: var(--bh-bg, #121212); }
+    .bh-stroke-ink { stroke: var(--bh-ink, #F3F0EA); }
+    .bh-stroke-red { stroke: var(--bh-red, #FF4438); }
+    .bh-stroke-yellow { stroke: var(--bh-yellow, #FFD23F); }
+    .bh-stroke-blue { stroke: var(--bh-blue, #4D7CFF); }
+  </style>
+  <rect width="320" height="200" class="bh-bg" fill="#121212"/>
+
+  <!-- ambient bubbles and water specks -->
+  <g fill="none" class="bh-stroke-ink" stroke="#F3F0EA">
+    <circle cx="258" cy="130" r="5" stroke-width="1.8"/>
+    <circle cx="250" cy="112" r="3" stroke-width="1.5"/>
+    <circle cx="203" cy="48" r="3.8" stroke-width="1.6"/>
+    <circle cx="196" cy="35" r="2.6" stroke-width="1.5"/>
+  </g>
+  <g class="bh-ink" fill="#F3F0EA">
+    <circle cx="246" cy="97" r="2"/>
+    <circle cx="190" cy="24" r="1.8"/>
+    <circle cx="284" cy="40" r="1.8"/>
+    <circle cx="150" cy="24" r="2"/>
+  </g>
+  <circle cx="26" cy="72" r="2" class="bh-blue" fill="#4D7CFF"/>
+
+  <!-- F5: small blue fish, top-left, facing right -->
+  <g transform="translate(44 36) scale(0.6)">
+    <path d="M-2 -12 -24 -24V24L-2 12Z" class="bh-ink" fill="#F3F0EA"/>
+    <path d="M2 -19.7 12 -31 18 -14.4Z" class="bh-yellow" fill="#FFD23F"/>
+    <path d="M6 19.4 15 28 20 12.8Z" class="bh-yellow" fill="#FFD23F"/>
+    <path d="M0 -20A26 20 0 0 1 0 20Z" class="bh-blue" fill="#4D7CFF"/>
+    <circle cx="16" cy="-5" r="4.2" class="bh-ink" fill="#F3F0EA"/>
+    <circle cx="16.8" cy="-5" r="2.1" class="bh-bg" fill="#121212"/>
+  </g>
+
+  <!-- F1: large red fish, centre-left, facing right -->
+  <g transform="translate(104 78) scale(1.15)">
+    <path d="M-2 -12 -24 -24V24L-2 12Z" class="bh-ink" fill="#F3F0EA"/>
+    <path d="M2 -19.7 12 -31 18 -14.4Z" class="bh-yellow" fill="#FFD23F"/>
+    <path d="M6 19.4 15 28 20 12.8Z" class="bh-yellow" fill="#FFD23F"/>
+    <path d="M0 -20A26 20 0 0 1 0 20Z" class="bh-red" fill="#FF4438"/>
+    <circle cx="16" cy="-5" r="4.2" class="bh-ink" fill="#F3F0EA"/>
+    <circle cx="16.8" cy="-5" r="2.1" class="bh-bg" fill="#121212"/>
+  </g>
+
+  <!-- F2: medium yellow fish, top-right, facing left -->
+  <g transform="translate(236 62) scale(-0.92 0.92)">
+    <path d="M-2 -12 -24 -24V24L-2 12Z" class="bh-red" fill="#FF4438"/>
+    <path d="M2 -19.7 12 -31 18 -14.4Z" class="bh-ink" fill="#F3F0EA"/>
+    <path d="M6 19.4 15 28 20 12.8Z" class="bh-ink" fill="#F3F0EA"/>
+    <path d="M0 -20A26 20 0 0 1 0 20Z" class="bh-yellow" fill="#FFD23F"/>
+    <circle cx="16" cy="-5" r="4.2" class="bh-ink" fill="#F3F0EA"/>
+    <circle cx="16.8" cy="-5" r="2.1" class="bh-bg" fill="#121212"/>
+  </g>
+
+  <!-- F3: medium blue fish, centre-bottom, facing right -->
+  <g transform="translate(186 146) scale(0.95)">
+    <path d="M-2 -12 -24 -24V24L-2 12Z" class="bh-ink" fill="#F3F0EA"/>
+    <path d="M2 -19.7 12 -31 18 -14.4Z" class="bh-yellow" fill="#FFD23F"/>
+    <path d="M6 19.4 15 28 20 12.8Z" class="bh-yellow" fill="#FFD23F"/>
+    <path d="M0 -20A26 20 0 0 1 0 20Z" class="bh-blue" fill="#4D7CFF"/>
+    <circle cx="16" cy="-5" r="4.2" class="bh-ink" fill="#F3F0EA"/>
+    <circle cx="16.8" cy="-5" r="2.1" class="bh-bg" fill="#121212"/>
+  </g>
+
+  <!-- F4: small ink fish, bottom-left, facing left -->
+  <g transform="translate(78 150) scale(-0.55 0.55)">
+    <path d="M-2 -12 -24 -24V24L-2 12Z" class="bh-blue" fill="#4D7CFF"/>
+    <path d="M2 -19.7 12 -31 18 -14.4Z" class="bh-red" fill="#FF4438"/>
+    <path d="M6 19.4 15 28 20 12.8Z" class="bh-red" fill="#FF4438"/>
+    <path d="M0 -20A26 20 0 0 1 0 20Z" class="bh-ink" fill="#F3F0EA"/>
+    <circle cx="16" cy="-5" r="4.2" class="bh-ink" fill="#F3F0EA"/>
+    <circle cx="16.8" cy="-5" r="2.1" class="bh-bg" fill="#121212"/>
+  </g>
+
+  <!-- bubbles rising from the fish -->
+  <g fill="none" class="bh-stroke-ink" stroke="#F3F0EA">
+    <circle cx="145" cy="64" r="4.5" stroke-width="1.8"/>
+    <circle cx="153" cy="49" r="3" stroke-width="1.6"/>
+    <circle cx="223" cy="132" r="4" stroke-width="1.8"/>
+    <circle cx="232" cy="117" r="2.8" stroke-width="1.5"/>
+    <circle cx="69" cy="24" r="3.2" stroke-width="1.6"/>
+    <circle cx="58" cy="134" r="3" stroke-width="1.5"/>
+    <circle cx="55" cy="120" r="2.2" stroke-width="1.4"/>
+  </g>
+  <g class="bh-ink" fill="#F3F0EA">
+    <circle cx="159" cy="37" r="2"/>
+    <circle cx="238" cy="104" r="1.9"/>
+    <circle cx="75" cy="13" r="1.8"/>
+  </g>
+
+  <!-- blue seabed strip -->
+  <rect x="0" y="186" width="320" height="14" class="bh-blue" fill="#4D7CFF"/>
+
+  <!-- capsule seaweed, bottom-left -->
+  <path d="M14 186V168.5A4.5 4.5 0 0 1 23 168.5V186Z" class="bh-ink" fill="#F3F0EA"/>
+  <path d="M26 186V150.5A4.5 4.5 0 0 1 35 150.5V186Z" class="bh-yellow" fill="#FFD23F"/>
+  <path d="M38 186V132.5A4.5 4.5 0 0 1 47 132.5V186Z" class="bh-ink" fill="#F3F0EA"/>
+  <path d="M50 186V158.5A4.5 4.5 0 0 1 59 158.5V186Z" class="bh-red" fill="#FF4438"/>
+
+  <!-- rocks and shells under the fish -->
+  <path d="M244 186 256 168 268 186Z" class="bh-ink" fill="#F3F0EA"/>
+  <circle cx="150" cy="193" r="4" class="bh-yellow" fill="#FFD23F"/>
+  <circle cx="162" cy="193" r="2.5" class="bh-ink" fill="#F3F0EA"/>
+
+  <!-- red striped quarter-circle coral fan anchored to the bottom-right corner -->
+  <path d="M320 186H272A48 48 0 0 1 320 138Z" class="bh-red" fill="#FF4438"/>
+  <path d="M320 186H286A34 34 0 0 1 320 152Z" class="bh-bg" fill="#121212"/>
+  <path d="M320 186H298A22 22 0 0 1 320 164Z" class="bh-red" fill="#FF4438"/>
+  <path d="M320 186H310A10 10 0 0 1 320 176Z" class="bh-yellow" fill="#FFD23F"/>
+</svg>

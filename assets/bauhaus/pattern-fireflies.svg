@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OLED Saver Bauhaus pack - original project work, CC0-1.0.
+     Pattern preview "fireflies" (320 x 200, dark ground): concentric-ring lantern orbs in yellow, red and blue
+     drifting along dotted flight trails, with geometric sparkles and star dust.
+     Swap colors by overriding bh-bg bh-ink bh-red bh-yellow bh-blue or the .bh-* palette classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="bh-svg bh-on-dark" viewBox="0 0 320 200" width="320" height="200" role="img" aria-labelledby="bh-fireflies-title">
+  <title id="bh-fireflies-title">Fireflies screensaver pattern</title>
+  <style>
+    svg.bh-svg.bh-on-light { --bh-bg:#F3F0EA; --bh-ink:#1C1B19; --bh-red:#E63326; --bh-yellow:#F4C430; --bh-blue:#1E4FD8; }
+    svg.bh-svg.bh-on-dark { --bh-bg:#121212; --bh-ink:#F3F0EA; --bh-red:#FF4438; --bh-yellow:#FFD23F; --bh-blue:#4D7CFF; }
+    .bh-bg { fill: var(--bh-bg, #121212); }
+    .bh-ink { fill: var(--bh-ink, #F3F0EA); }
+    .bh-red { fill: var(--bh-red, #FF4438); }
+    .bh-yellow { fill: var(--bh-yellow, #FFD23F); }
+    .bh-blue { fill: var(--bh-blue, #4D7CFF); }
+    .bh-stroke-bg { stroke: var(--bh-bg, #121212); }
+    .bh-stroke-ink { stroke: var(--bh-ink, #F3F0EA); }
+    .bh-stroke-red { stroke: var(--bh-red, #FF4438); }
+    .bh-stroke-yellow { stroke: var(--bh-yellow, #FFD23F); }
+    .bh-stroke-blue { stroke: var(--bh-blue, #4D7CFF); }
+  </style>
+  <rect width="320" height="200" class="bh-bg" fill="#121212"/>
+
+  <!-- dotted flight trails -->
+  <path d="M24 174C62 160 94 132 152 90C196 60 256 70 300 34" fill="none" stroke="#F3F0EA" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0.1 8" class="bh-stroke-ink"/>
+  <path d="M26 190C66 186 104 182 142 162" fill="none" stroke="#FF4438" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 9" class="bh-stroke-red"/>
+  <path d="M176 190C214 182 246 172 300 152" fill="none" stroke="#4D7CFF" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 9" class="bh-stroke-blue"/>
+
+  <!-- star dust -->
+  <g class="bh-yellow" fill="#FFD23F">
+    <circle cx="72" cy="36" r="2"/>
+    <circle cx="222" cy="112" r="2.2"/>
+    <circle cx="310" cy="72" r="1.8"/>
+    <path transform="translate(42 40)" d="M0 -6 4 0 0 6 -4 0Z"/>
+    <path transform="translate(202 26) scale(0.9)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z"/>
+  </g>
+  <g class="bh-ink" fill="#F3F0EA">
+    <circle cx="20" cy="96" r="1.8"/>
+    <circle cx="118" cy="152" r="2"/>
+    <circle cx="164" cy="168" r="1.8"/>
+    <circle cx="276" cy="22" r="2"/>
+    <circle cx="308" cy="186" r="1.8"/>
+    <path transform="translate(108 58) scale(0.7)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z"/>
+    <path transform="translate(182 130) scale(0.7)" d="M0 -6 4 0 0 6 -4 0Z"/>
+  </g>
+  <g class="bh-blue" fill="#4D7CFF">
+    <circle cx="140" cy="12" r="1.8"/>
+    <circle cx="296" cy="124" r="1.8"/>
+    <path transform="translate(292 174) scale(0.7)" d="M-1.5 -6H1.5V-1.5H6V1.5H1.5V6H-1.5V1.5H-6V-1.5H-1.5Z"/>
+    <path transform="translate(240 178)" d="M0 -4 3 0 0 4 -3 0Z"/>
+  </g>
+  <circle cx="66" cy="76" r="2" class="bh-red" fill="#FF4438"/>
+
+  <!-- lantern orbs: ring + core -->
+  <g fill="none" class="bh-stroke-yellow" stroke="#FFD23F">
+    <circle cx="154" cy="88" r="26" stroke-width="2.2"/>
+    <circle cx="274" cy="140" r="13" stroke-width="2"/>
+    <circle cx="126" cy="34" r="11" stroke-width="1.8"/>
+  </g>
+  <g class="bh-yellow" fill="#FFD23F">
+    <circle cx="154" cy="88" r="10"/>
+    <circle cx="274" cy="140" r="5"/>
+    <circle cx="126" cy="34" r="4.5"/>
+  </g>
+  <circle cx="154" cy="88" r="3.2" class="bh-bg" fill="#121212"/>
+
+  <circle cx="84" cy="158" r="16" fill="none" stroke="#FF4438" stroke-width="2" class="bh-stroke-red"/>
+  <circle cx="84" cy="158" r="6.5" class="bh-red" fill="#FF4438"/>
+  <circle cx="204" cy="172" r="8.5" fill="none" stroke="#FF4438" stroke-width="1.8" class="bh-stroke-red"/>
+  <circle cx="204" cy="172" r="3.5" class="bh-red" fill="#FF4438"/>
+
+  <circle cx="236" cy="62" r="18" fill="none" stroke="#4D7CFF" stroke-width="2" class="bh-stroke-blue"/>
+  <circle cx="236" cy="62" r="7" class="bh-blue" fill="#4D7CFF"/>
+  <circle cx="48" cy="94" r="10" fill="none" stroke="#4D7CFF" stroke-width="1.8" class="bh-stroke-blue"/>
+  <circle cx="48" cy="94" r="4" class="bh-blue" fill="#4D7CFF"/>
+
+  <circle cx="300" cy="96" r="6" fill="none" stroke="#F3F0EA" stroke-width="1.5" class="bh-stroke-ink"/>
+  <circle cx="300" cy="96" r="2.5" class="bh-ink" fill="#F3F0EA"/>
+</svg>

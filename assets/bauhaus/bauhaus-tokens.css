@@ -1,0 +1,66 @@
+/* ==========================================================================
+   OLED Saver - Bauhaus design tokens and palette classes
+   Original project work, released under CC0-1.0 (public domain dedication).
+   --------------------------------------------------------------------------
+   Every SVG in this folder is standalone: it embeds its own default token
+   block plus fill/stroke palette classes that resolve through CSS custom
+   properties with literal fallbacks. This stylesheet lets a host document
+   (or a WebView2 surface) drive the same tokens across inlined SVGs.
+
+   Usage (inline SVG):
+     <div class="bh-theme-dark"> ...inline <svg class="bh-svg ...">...</div>
+   Usage (custom accent / brand override):
+     .my-surface svg.bh-svg.bh-on-light { --bh-red: #C81E1E; }
+     (specificity 0,3,1 or higher beats the SVG's embedded defaults; an
+     inline style="--bh-red: #C81E1E" on the <svg> element works as well)
+   ========================================================================== */
+
+:root,
+.bh-theme-light,
+[data-bh-theme="light"] {
+  --bh-bg: #F3F0EA;
+  --bh-ink: #1C1B19;
+  --bh-red: #E63326;
+  --bh-yellow: #F4C430;
+  --bh-blue: #1E4FD8;
+}
+
+.bh-theme-dark,
+[data-bh-theme="dark"] {
+  --bh-bg: #121212;
+  --bh-ink: #F3F0EA;
+  --bh-red: #FF4438;
+  --bh-yellow: #FFD23F;
+  --bh-blue: #4D7CFF;
+}
+
+/* Inlined SVGs carry their own default token block (specificity 0,2,1).
+   These selectors (specificity 0,3,1) let a theme wrapper flip them. */
+.bh-theme-dark svg.bh-svg.bh-on-light {
+  --bh-bg: #121212;
+  --bh-ink: #F3F0EA;
+  --bh-red: #FF4438;
+  --bh-yellow: #FFD23F;
+  --bh-blue: #4D7CFF;
+}
+
+.bh-theme-light svg.bh-svg.bh-on-dark {
+  --bh-bg: #F3F0EA;
+  --bh-ink: #1C1B19;
+  --bh-red: #E63326;
+  --bh-yellow: #F4C430;
+  --bh-blue: #1E4FD8;
+}
+
+/* Palette classes shared by every SVG in this pack. */
+.bh-bg { fill: var(--bh-bg, #F3F0EA); }
+.bh-ink { fill: var(--bh-ink, #1C1B19); }
+.bh-red { fill: var(--bh-red, #E63326); }
+.bh-yellow { fill: var(--bh-yellow, #F4C430); }
+.bh-blue { fill: var(--bh-blue, #1E4FD8); }
+
+.bh-stroke-bg { stroke: var(--bh-bg, #F3F0EA); }
+.bh-stroke-ink { stroke: var(--bh-ink, #1C1B19); }
+.bh-stroke-red { stroke: var(--bh-red, #E63326); }
+.bh-stroke-yellow { stroke: var(--bh-yellow, #F4C430); }
+.bh-stroke-blue { stroke: var(--bh-blue, #1E4FD8); }

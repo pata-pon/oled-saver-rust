@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OLED Saver Bauhaus pack - original project work, CC0-1.0.
+     Monogram "OS": yellow OLED pixel halo behind an ink O, geometric S, red corner fan, blue corner triangle.
+     Swap colors by overriding bh-bg bh-ink bh-red bh-yellow bh-blue or the .bh-* palette classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="bh-svg bh-on-light" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="bh-mark-title">
+  <title id="bh-mark-title">OLED Saver Bauhaus OS monogram</title>
+  <style>
+    svg.bh-svg.bh-on-light { --bh-bg:#F3F0EA; --bh-ink:#1C1B19; --bh-red:#E63326; --bh-yellow:#F4C430; --bh-blue:#1E4FD8; }
+    svg.bh-svg.bh-on-dark { --bh-bg:#121212; --bh-ink:#F3F0EA; --bh-red:#FF4438; --bh-yellow:#FFD23F; --bh-blue:#4D7CFF; }
+    .bh-bg { fill: var(--bh-bg, #F3F0EA); }
+    .bh-ink { fill: var(--bh-ink, #1C1B19); }
+    .bh-red { fill: var(--bh-red, #E63326); }
+    .bh-yellow { fill: var(--bh-yellow, #F4C430); }
+    .bh-blue { fill: var(--bh-blue, #1E4FD8); }
+    .bh-stroke-bg { stroke: var(--bh-bg, #F3F0EA); }
+    .bh-stroke-ink { stroke: var(--bh-ink, #1C1B19); }
+    .bh-stroke-red { stroke: var(--bh-red, #E63326); }
+    .bh-stroke-yellow { stroke: var(--bh-yellow, #F4C430); }
+    .bh-stroke-blue { stroke: var(--bh-blue, #1E4FD8); }
+  </style>
+  <!-- off-white tile -->
+  <rect width="128" height="128" class="bh-bg" fill="#F3F0EA"/>
+  <!-- yellow pixel halo behind the O -->
+  <circle cx="42" cy="64" r="29" class="bh-yellow" fill="#F4C430"/>
+  <!-- red corner fan, top right -->
+  <path d="M128 0H98A30 30 0 0 0 128 30Z" class="bh-red" fill="#E63326"/>
+  <!-- blue corner triangle, bottom left -->
+  <path d="M0 128V88L40 128Z" class="bh-blue" fill="#1E4FD8"/>
+  <!-- O: ink ring -->
+  <circle cx="42" cy="64" r="20" fill="none" stroke="#1C1B19" stroke-width="10" class="bh-stroke-ink"/>
+  <!-- S: two geometric 225-degree arcs around (94, 64), radius 12.5 -->
+  <path d="M102.84 42.66A12.5 12.5 0 1 0 94 64A12.5 12.5 0 1 1 85.16 85.34" fill="none" stroke="#1C1B19" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" class="bh-stroke-ink"/>
+</svg>

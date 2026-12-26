@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OLED Saver Bauhaus pack - original project work, CC0-1.0.
+     Light theme card (120 x 80): rising yellow sun with red geometric rays over a blue mountain,
+     ink horizon, four palette swatches (ink, red, yellow, blue).
+     Swap colors by overriding bh-bg bh-ink bh-red bh-yellow bh-blue or the .bh-* palette classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="bh-svg bh-on-light" viewBox="0 0 120 80" width="120" height="80" role="img" aria-labelledby="bh-theme-light-title">
+  <title id="bh-theme-light-title">Light theme swatch card</title>
+  <style>
+    svg.bh-svg.bh-on-light { --bh-bg:#F3F0EA; --bh-ink:#1C1B19; --bh-red:#E63326; --bh-yellow:#F4C430; --bh-blue:#1E4FD8; }
+    svg.bh-svg.bh-on-dark { --bh-bg:#121212; --bh-ink:#F3F0EA; --bh-red:#FF4438; --bh-yellow:#FFD23F; --bh-blue:#4D7CFF; }
+    .bh-bg { fill: var(--bh-bg, #F3F0EA); }
+    .bh-ink { fill: var(--bh-ink, #1C1B19); }
+    .bh-red { fill: var(--bh-red, #E63326); }
+    .bh-yellow { fill: var(--bh-yellow, #F4C430); }
+    .bh-blue { fill: var(--bh-blue, #1E4FD8); }
+    .bh-stroke-bg { stroke: var(--bh-bg, #F3F0EA); }
+    .bh-stroke-ink { stroke: var(--bh-ink, #1C1B19); }
+    .bh-stroke-red { stroke: var(--bh-red, #E63326); }
+    .bh-stroke-yellow { stroke: var(--bh-yellow, #F4C430); }
+    .bh-stroke-blue { stroke: var(--bh-blue, #1E4FD8); }
+  </style>
+  <!-- card -->
+  <rect x="3" y="3" width="114" height="74" class="bh-bg bh-stroke-ink" fill="#F3F0EA" stroke="#1C1B19" stroke-width="3"/>
+  <!-- sun disc -->
+  <circle cx="34" cy="30" r="12" class="bh-yellow" fill="#F4C430"/>
+  <!-- five upper rays, red, butt caps -->
+  <g class="bh-stroke-red" fill="none" stroke="#E63326" stroke-width="4" stroke-linecap="butt">
+    <path d="M50 30H55.5"/>
+    <path d="M45.31 18.69 49.2 14.8"/>
+    <path d="M34 14V8.5"/>
+    <path d="M22.69 18.69 18.8 14.8"/>
+    <path d="M18 30H12.5"/>
+  </g>
+  <!-- blue mountain -->
+  <path d="M74 47.5 88 27 104 47.5Z" class="bh-blue" fill="#1E4FD8"/>
+  <!-- ink horizon -->
+  <path d="M12 47.5H108" fill="none" stroke="#1C1B19" stroke-width="2.5" stroke-linecap="butt" class="bh-stroke-ink"/>
+  <!-- palette swatches: ink, red, yellow, blue -->
+  <rect x="13" y="59" width="22" height="10" class="bh-ink" fill="#1C1B19"/>
+  <rect x="37" y="59" width="22" height="10" class="bh-red" fill="#E63326"/>
+  <rect x="61" y="59" width="22" height="10" class="bh-yellow" fill="#F4C430"/>
+  <rect x="85" y="59" width="22" height="10" class="bh-blue" fill="#1E4FD8"/>
+</svg>
