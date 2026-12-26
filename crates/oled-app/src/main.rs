@@ -125,6 +125,27 @@ struct Msg {
     l_private: u32,
 }
 
+#[link(name = "shell32")]
+extern "system" {
+    fn ShellExecuteW(
+        hwnd: Hwnd,
+        operation: *const u16,
+        file: *const u16,
+        parameters: *const u16,
+        directory: *const u16,
+        show_cmd: i32,
+    ) -> isize;
+}
+
+unsafe fn open_url(url: &str) {
+    if url.trim().is_empty() {
+        return;
+    }
+    let op = wide("open");
+    let file = wide(url);
+    let _ = ShellExecuteW(0, op.as_ptr(), file.as_ptr(), ptr::null(), ptr::null(), 1);
+}
+
 #[link(name = "user32")]
 extern "system" {
     fn RegisterClassExW(class: *const WndClassExW) -> u16;
@@ -338,6 +359,11 @@ struct AppState {
     static_session_elapsed_secs: u64,
     static_session_key: String,
     care_save_ticks: u32,
+    update_check_rx: Option<std::sync::mpsc::Receiver<Result<Option<oled_platform::update::UpdateInfo>, String>>>,
+    update_checking: bool,
+    update_available: Option<oled_platform::update::UpdateInfo>,
+    update_status: String,
+    update_retry_at: Option<Instant>,
 }
 
 struct RegionState {
@@ -693,6 +719,8 @@ unsafe extern "system" fn tray_wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lpa
         }
         WM_TIMER_MSG if wparam == TIMER_MONITOR => {
             let snapshot = snapshot_clone();
+            let mut update_notify: Option<String> = None;
+            let mut update_changed = false;
             APP.with(|cell| {
                 if let Some(state) = cell.borrow_mut().as_mut() {
                     poll_ambient(state);
@@ -701,8 +729,18 @@ unsafe extern "system" fn tray_wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lpa
                     // Follow hot-plugged / powered-on monitors for overlays and blackout.
                     sync_overlays(state);
                     update_blackout_windows(state);
+                    let (msg, changed) = poll_update_result(state);
+                    update_notify = msg;
+                    update_changed = changed;
                 }
             });
+            if update_changed {
+                settings_ui::refresh_update_ui();
+            }
+            if let Some(msg) = update_notify {
+                osd::show(&msg);
+            }
+            maybe_auto_update_check();
             check_screensaver_idle();
             0
         }
@@ -815,6 +853,102 @@ unsafe extern "system" fn overlay_wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, 
         }
         WM_DESTROY_MSG => 0,
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn update_check_due(settings: &AppSettings) -> bool {
+    settings.auto_update_check
+        && (settings.last_update_check == 0
+            || unix_now().saturating_sub(settings.last_update_check)
+                >= oled_platform::update::CHECK_INTERVAL_SECS)
+}
+
+/// Starts an update check on a background thread. Used for the weekly
+/// automatic check (`maybe_auto_update_check`) and the manual Settings button.
+unsafe fn begin_update_check() -> bool {
+    APP.with(|cell| {
+        let mut borrow = cell.borrow_mut();
+        let Some(state) = borrow.as_mut() else { return false; };
+        if state.update_checking {
+            return false;
+        }
+        state.update_checking = true;
+        state.update_status = "CHECKING FOR UPDATES…".into();
+        let (tx, rx) = std::sync::mpsc::channel();
+        state.update_check_rx = Some(rx);
+        std::thread::spawn(move || {
+            let _ = tx.send(oled_platform::update::check_for_update());
+        });
+        true
+    })
+}
+
+/// Runs the weekly (7-day) automatic GitHub check when enabled and due.
+/// Failed checks retry after 6 hours instead of hammering the network.
+unsafe fn maybe_auto_update_check() {
+    let should = APP.with(|cell| {
+        cell.borrow()
+            .as_ref()
+            .map(|s| {
+                !s.update_checking
+                    && update_check_due(&s.settings)
+                    && s.update_retry_at.map(|t| Instant::now() >= t).unwrap_or(true)
+            })
+            .unwrap_or(false)
+    });
+    if should && begin_update_check() {
+        settings_ui::refresh_update_ui();
+    }
+}
+
+/// Polls the background update thread; returns (optional OSD message, changed).
+unsafe fn poll_update_result(state: &mut AppState) -> (Option<String>, bool) {
+    let result = match state.update_check_rx.as_ref() {
+        Some(rx) => match rx.try_recv() {
+            Ok(r) => Some(r),
+            Err(std::sync::mpsc::TryRecvError::Empty) => None,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                Some(Err("Update check stopped unexpectedly".to_string()))
+            }
+        },
+        None => None,
+    };
+    let Some(result) = result else { return (None, false); };
+    state.update_check_rx = None;
+    state.update_checking = false;
+    match result {
+        Ok(Some(info)) => {
+            state.update_status = format!("UPDATE AVAILABLE: v{}", info.latest);
+            state.update_available = Some(info.clone());
+            state.update_retry_at = None;
+            state.settings.last_update_check = unix_now();
+            state.settings.available_update = info.latest.clone();
+            state.settings.available_update_url = info.url.clone();
+            save_settings(state);
+            (Some(format!("Update available: v{} — open Settings to get it", info.latest)), true)
+        }
+        Ok(None) => {
+            state.update_available = None;
+            state.update_status = format!("UP TO DATE (v{})", oled_platform::update::CURRENT_VERSION);
+            state.update_retry_at = None;
+            state.settings.last_update_check = unix_now();
+            state.settings.available_update.clear();
+            state.settings.available_update_url.clear();
+            save_settings(state);
+            (None, true)
+        }
+        Err(_) => {
+            state.update_status = "CHECK FAILED (OFFLINE?)".into();
+            state.update_retry_at = Some(Instant::now() + Duration::from_secs(6 * 60 * 60));
+            (None, true)
+        }
     }
 }
 
@@ -1450,6 +1584,18 @@ fn main() {
         let start_with_windows = settings.start_with_windows;
         let exe_path = std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
         let dim_manager = DisplayManager::new();
+        let stored_update = oled_platform::update::StoredUpdate {
+            latest: settings.available_update.clone(),
+            url: settings.available_update_url.clone(),
+        };
+        let update_available = stored_update.as_info();
+        let update_status = if let Some(info) = &update_available {
+            format!("UPDATE AVAILABLE: v{}", info.latest)
+        } else if settings.last_update_check > 0 {
+            format!("UP TO DATE (v{})", oled_platform::update::CURRENT_VERSION)
+        } else {
+            "NOT CHECKED YET".to_string()
+        };
         let mut state = AppState {
             tray_hwnd,
             tray_icon: app_icon,
@@ -1486,6 +1632,11 @@ fn main() {
             static_session_elapsed_secs: 0,
             static_session_key: String::new(),
             care_save_ticks: 0,
+            update_check_rx: None,
+            update_checking: false,
+            update_available,
+            update_status,
+            update_retry_at: None,
         };
         tray_add(&mut state);
         APP.with(|cell| *cell.borrow_mut() = Some(state));
@@ -1496,6 +1647,7 @@ fn main() {
             set_monitor_enabled(true);
         }
         quick_panel::open();
+        maybe_auto_update_check();
         let mut msg = std::mem::zeroed::<Msg>();
         while GetMessageW(&mut msg, 0, 0, 0) > 0 {
             let _ = TranslateMessage(&msg);

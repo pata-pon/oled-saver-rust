@@ -7,9 +7,11 @@
 **OLED Saver** is a tray-first Windows tool that dims displays, protects OLED
 panels from burn-in and adds a pitch-black hardware-monitor overlay — built as
 a fresh **Rust + Win32 + Direct3D 11 / Direct2D** rewrite with a custom
-**Bauhaus** interface. No runtime, no GC, no installer admin rights, no
-telemetry and no network access (the only network calls are to OBS Studio on
-localhost when you already have OBS running).
+**Bauhaus** interface. No runtime, no GC, no installer admin rights and no
+telemetry. The only outbound request is an optional **weekly update check**
+against the public GitHub Releases API (one anonymous GET with a
+`User-Agent: OLED-Saver/<version>` header; it can be turned off in Settings),
+plus localhost calls to OBS Studio when you already have OBS running.
 
 [**Download the latest release**](https://github.com/pata-pon/oled-saver-rust/releases/latest) ·
 [Portable zip](#downloads) · [Installer](#downloads) · [Build from source](#build--test--run)
@@ -51,8 +53,8 @@ All release artifacts are on the
 
 | File | Size | What it is |
 | --- | --- | --- |
-| `oled-saver-2.0.3-windows-x64-portable.zip` | ~1.32 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
-| `OledSaver-Setup-2.0.3.exe` | ~3.05 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
+| `oled-saver-2.1.0-windows-x64-portable.zip` | ~1.33 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
+| `OledSaver-Setup-2.1.0.exe` | ~3.06 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
 
 - **Requirements:** Windows 10/11 x64 (developed and tested on Windows 11).
 - **No admin rights** are needed at runtime. Settings live in
@@ -72,6 +74,11 @@ All release artifacts are on the
   the data unless `/REMOVESETTINGS=1` is passed. The per-user autostart entry
   is always removed on uninstall, and a running OLED Saver is closed
   gracefully by Setup during upgrades.
+- **Update notifications:** once a week the app checks GitHub Releases and
+  shows an OSD toast + a "GET UPDATE" button in Settings when a newer version
+  is available; automatic checks can be switched off with the
+  `AUTO-CHECK FOR UPDATES (WEEKLY)` checkbox in Settings (manual checks still
+  work). See [Update checks](#update-checks).
 - **Unsigned build:** the executables are not code-signed, so Windows Smart
   Screen / Smart App Control may warn on first launch. Use "Run anyway" or
   build from source.
@@ -137,11 +144,13 @@ and places the logo to its right, centred on the text).
   columns for larger counts) and the panel resizes/repositions automatically
   inside the primary work area when the monitor count changes. Opens
   automatically on launch.
-- **Settings** (`settings_ui.rs`, 1000×700): hardware-monitor appearance card
+- **Settings** (`settings_ui.rs`, 1000×760): hardware-monitor appearance card
   (4 colours with swatches + hex fields, checkboxes for grid / particles /
   floating objects / motion / Bauhaus skin, `MAX FLOATING OBJECTS` 0–32 default
   12, display-mode note), icon section + searchable icon list (31 embedded
-  glyphs), Apply / Reset defaults / Automation & Care / Theme / Close, credits.
+  glyphs), updates row (`AUTO-CHECK FOR UPDATES (WEEKLY)` checkbox,
+  `CHECK FOR UPDATES` / `GET UPDATE vX.Y.Z` button and status label), Apply /
+  Reset defaults / Automation & Care / Theme / Close, credits.
 - **Automation & Panel Care** (`automation_ui.rs`, 1160×904): idle/schedule/
   break reminders, process profiles, panel care (static/region care, session
   reminders, daily refresh, live tracker, Start refresh / Apply / Refresh),
@@ -179,6 +188,32 @@ and places the logo to its right, centred on the text).
 - The hardware-monitor overlay windows and secondary-blackout windows sync
   with the live secondary-display list each second, so hot-plugged or
   re-arranged monitors are covered without toggling anything.
+
+### Update checks
+
+- **Weekly check:** once every **7 days** (checked at startup and while running)
+  the app requests
+  `https://api.github.com/repos/pata-pon/oled-saver-rust/releases/latest` over
+  HTTPS with WinHTTP (4–6 s timeouts, one anonymous GET, `User-Agent:
+  OLED-Saver/<version>`, no identifiers/telemetry). The timestamp of the last
+  successful check (`lastUpdateCheck`) and any found release
+  (`availableUpdate`, `availableUpdateUrl`) are stored in `settings.json`.
+  Failed checks retry after 6 hours; successful up-to-date checks wait a full
+  week.
+- **Notification:** when a newer version exists, an **OSD toast** appears
+  (`Update available: vX.Y.Z — open Settings to get it`) and Settings shows
+  `UPDATE AVAILABLE: vX.Y.Z` with a yellow **GET UPDATE vX.Y.Z** button that
+  opens the GitHub release page in the default browser. The available version
+  persists across restarts until a newer check clears it.
+- **Opt-out & manual check:** Settings has an
+  `AUTO-CHECK FOR UPDATES (WEEKLY)` checkbox (default **on**) saved by Apply;
+  turning it off stops all automatic checks. The adjacent button runs a manual
+  check immediately regardless of the weekly timer or the opt-out, showing
+  `CHECKING FOR UPDATES…`, `UP TO DATE (vX.Y.Z)`, `UPDATE AVAILABLE: vX.Y.Z`
+  or `CHECK FAILED (OFFLINE?)` next to it. A successful manual check also
+  records `lastUpdateCheck`.
+- Update checks happen on a background thread, so the tray, dimming and UI
+  never block while GitHub is contacted.
 
 ### Hardware monitor overlay (Bauhaus skin + optional neon skin)
 
@@ -295,7 +330,7 @@ wall time; idle scenarios use fresh settings (`{"darkMode":true}`) over
 | | GPU dedicated memory | 51.8 MB | 51.6 MB |
 | | Working set / Private | 54–55 / 52.6 MB | 53.4 / 55.2 MB |
 | | Handles / Threads | 1194 / 36 | 1105 / 33 |
-| **Release binary** | Size | 2,151,424 bytes | 2,176,000 bytes (+1.1 %; the new multi-size icon grows from 25.6 KB to 46.9 KB) |
+| **Release binary** | Size | 2,151,424 bytes | 2,200,576 bytes (+2.3 %; new multi-size icon + WinHTTP update checker) |
 
 What produced the improvement:
 
@@ -329,19 +364,21 @@ cargo build --release
 .\target\release\oled-saver.exe --hw-monitor
 ```
 
-**Tests:** 27 pass — 2 in `oled-app` (Quick Panel grid tiling for 1–20 monitors
-on 1440p/1080p work areas, card containment & overlap checks), 13 in
+**Tests:** 31 pass — 2 in `oled-app` (Quick Panel grid tiling for 1–20 monitors
+on 1440p/1080p work areas, card containment & overlap checks), 14 in
 `oled-core` (settings normalization, fullscreen-pause default + schema 1 → 2
-migration, settings backup recovery for corrupted/missing main file, dimming /
-schedule / sunset transitions, warm ramps, panel-care tracker/score, reminder
-timing, hotkey parsing, FPS accumulator/history) and 12 in `oled-platform`
-(DDC/CI capabilities + safe VCP probe, ambient sample no-op, gamma dim/warm
-ramp, display enumeration, display runtime add / geometry-update /
-transient-empty sync, FPS PresentMon parsing, OBS SHA-1/base64 vectors,
-WebSocket config + log-state parsing, Steam VDF parsing + exe matching).
+migration, update-check settings default/roundtrip, settings backup recovery
+for corrupted/missing main file, dimming / schedule / sunset transitions, warm
+ramps, panel-care tracker/score, reminder timing, hotkey parsing, FPS
+accumulator/history) and 15 in `oled-platform` (DDC/CI capabilities + safe VCP
+probe, ambient sample no-op, gamma dim/warm ramp, display enumeration, display
+runtime add / geometry-update / transient-empty sync, FPS PresentMon parsing,
+OBS SHA-1/base64 vectors, WebSocket config + log-state parsing, Steam VDF
+parsing + exe matching, update version parsing/comparison, GitHub release JSON
+parsing, stored-update detection).
 
 **Packaging** (`tools/package.ps1`): builds the portable zip in `dist/` and,
-when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.0.3.exe` from
+when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.1.0.exe` from
 `packaging/oled-saver.iss`. `tools/make-icon.ps1` regenerates the app icon.
 
 **Dimming verification:** a 31-check end-to-end matrix was run against the
@@ -360,6 +397,18 @@ both displays with the panel closed and reopening the panel showed both cards.
 Simulated 6- and 12-monitor runs tiled the panel to 1398×910 (2×3) and
 1916×1120 (3×4) with all controls inside their cards; the temporary test
 hooks were removed before the release build.
+
+**Update-check verification:** live checks against the GitHub API (isolated
+test `APPDATA`): a fresh profile checked on startup and recorded
+`lastUpdateCheck` as up to date with `availableUpdate` empty; a profile with the
+old default `lastUpdateCheck` 8 days old checked immediately while one checked
+1 day ago waited for the week; with auto-check off no startup request was made
+and the manual `CHECK FOR UPDATES` button completed the check and updated the
+status; toggling the checkbox + Apply flipped `autoUpdateCheck` in
+`settings.json`; and a build reporting itself as an older version detected the
+published newer release from live GitHub, showed the `Update available` OSD
+toast, stored `availableUpdate`/`availableUpdateUrl`, and displayed the yellow
+`GET UPDATE` button in Settings.
 
 **Upgrade / uninstall verification:** the installed 2.0.1 copy in
 `%LOCALAPPDATA%\Programs\OLED Saver` was upgraded in place to 2.0.2 and then
@@ -387,10 +436,11 @@ kept the data by default and removed it with `/REMOVESETTINGS=1`.
 | `crates/oled-platform/src/fps.rs` | RTSS shared-memory + PresentMon providers |
 | `crates/oled-platform/src/obs.rs` | OBS process detection, WebSocket v5 `GetRecordStatus`, session-log fallback |
 | `crates/oled-platform/src/startup.rs` | HKCU Run autostart |
+| `crates/oled-platform/src/update.rs` | Weekly GitHub release check over WinHTTP, version comparison, release JSON parsing |
 | `crates/oled-platform/src/lib.rs` | `LiveSnapshot` shared between worker and UI |
 | `crates/oled-app/src/main.rs` | Tray, message loop, worker thread, hotkeys, display/dimming orchestration |
 | `crates/oled-app/src/form.rs` | Reusable GDI+ Bauhaus form toolkit (palette, cards, inputs, checkboxes, dropdowns, lists, buttons, chrome) |
-| `crates/oled-app/src/settings_ui.rs` | Custom Settings dialog (hardware-monitor appearance + icon selection) |
+| `crates/oled-app/src/settings_ui.rs` | Custom Settings dialog (hardware-monitor appearance, icon selection, weekly update check toggle/button) |
 | `crates/oled-app/src/automation_ui.rs` | Custom Automation, profiles, panel care, hotkeys and screensaver editor |
 | `crates/oled-app/src/quick_panel.rs` | Borderless GDI+ Quick Panel (Pause ring, actions, presets, display cards with work-area grid tiling for 1–N monitors, Identify/Inspect) |
 | `crates/oled-app/src/tray_menu.rs` | Custom GDI+ tray menu |

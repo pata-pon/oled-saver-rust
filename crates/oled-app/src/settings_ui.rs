@@ -11,7 +11,7 @@ use super::*;
 use std::cell::RefCell;
 
 const W: f32 = 1000.0;
-const H: f32 = 700.0;
+const H: f32 = 760.0;
 const TIMER_ANIM: usize = 1;
 
 struct Ui {
@@ -31,7 +31,15 @@ fn default_status(count: usize) -> String {
     format!("{count} ICONS AVAILABLE. PICK A SECTION, THEN CLICK AN ICON TO ASSIGN IT.")
 }
 
-unsafe fn build(form: &mut Form, hw: &oled_core::HardwareMonitorSettings, dark: bool, status: &str) {
+unsafe fn build(
+    form: &mut Form,
+    hw: &oled_core::HardwareMonitorSettings,
+    dark: bool,
+    status: &str,
+    auto_update: bool,
+    update_status: &str,
+    update_available: Option<&str>,
+) {
     form.clear();
     form.set_size(W, H);
     form.chrome(W);
@@ -96,13 +104,32 @@ unsafe fn build(form: &mut Form, hw: &oled_core::HardwareMonitorSettings, dark: 
     form.list_icons(824, 526.0, 252.0, 406.0, 280.0, items, usize::MAX, 22.6, 12.0);
     form.label(830, 526.0, 540.0, 406.0, 28.0, status, F_BODY, 10.5, C_MUTED, 0);
 
+    // Updates: weekly automatic check toggle + manual check / get-update action.
+    form.check(846, 42.0, 610.0, 372.0, 26.0, "AUTO-CHECK FOR UPDATES (WEEKLY)", auto_update);
+    let update_label = match update_available {
+        Some(v) => format!("GET UPDATE v{v}"),
+        None => "CHECK FOR UPDATES".to_string(),
+    };
+    form.button(
+        845,
+        434.0,
+        602.0,
+        196.0,
+        38.0,
+        &update_label,
+        false,
+        if update_available.is_some() { C_YELLOW } else { C_BLUE },
+    );
+    form.set_font(845, F_BOLD, 12.0);
+    form.label(847, 644.0, 608.0, 312.0, 28.0, update_status, F_BODY, 10.5, C_MUTED, 0);
+
     // Action buttons.
-    form.button(840, 42.0, 610.0, 96.0, 38.0, "APPLY", true, 0);
-    form.button(841, 150.0, 610.0, 168.0, 38.0, "RESET DEFAULTS", false, C_YELLOW);
-    form.button(843, 330.0, 610.0, 196.0, 38.0, "AUTOMATION / CARE", false, C_BLUE);
+    form.button(840, 42.0, 660.0, 96.0, 38.0, "APPLY", true, 0);
+    form.button(841, 150.0, 660.0, 168.0, 38.0, "RESET DEFAULTS", false, C_YELLOW);
+    form.button(843, 330.0, 660.0, 196.0, 38.0, "AUTOMATION / CARE", false, C_BLUE);
     let theme = if dark { "THEME: DARK" } else { "THEME: LIGHT" };
-    form.button(844, 538.0, 610.0, 148.0, 38.0, theme, false, 0);
-    form.button(842, 698.0, 610.0, 104.0, 38.0, "CLOSE", false, 0);
+    form.button(844, 538.0, 660.0, 148.0, 38.0, theme, false, 0);
+    form.button(842, 698.0, 660.0, 104.0, 38.0, "CLOSE", false, 0);
     for id in [840, 841, 843, 844, 842] {
         form.set_font(id, F_BOLD, 13.0);
     }
@@ -111,7 +138,7 @@ unsafe fn build(form: &mut Form, hw: &oled_core::HardwareMonitorSettings, dark: 
     form.label(
         0,
         42.0,
-        660.0,
+        712.0,
         800.0,
         20.0,
         "CREDITS: FREDOKA (DISPLAY) • INTER (TEXT) • COMFORTAA (LABELS) • ICONS: LUCIDE, PHOSPHOR, TABLER, ICONOIR • PRESENTMON (MIT)",
@@ -120,24 +147,80 @@ unsafe fn build(form: &mut Form, hw: &oled_core::HardwareMonitorSettings, dark: 
         C_MUTED,
         0,
     );
-    form.shapes(W - 148.0, 590.0, 0.78);
+    form.shapes(W - 148.0, 648.0, 0.78);
 }
 
 pub unsafe fn fill(hwnd: Hwnd, status: Option<&str>) {
-    let (hw, dark) = APP.with(|cell| {
+    let (hw, dark, auto_update, update_status, update_latest) = APP.with(|cell| {
         cell.borrow()
             .as_ref()
-            .map(|s| (s.settings.hardware_monitor.clone(), s.settings.dark_mode))
-            .unwrap_or_else(|| (oled_core::HardwareMonitorSettings::default(), true))
+            .map(|s| {
+                (
+                    s.settings.hardware_monitor.clone(),
+                    s.settings.dark_mode,
+                    s.settings.auto_update_check,
+                    s.update_status.clone(),
+                    s.update_available.as_ref().map(|u| u.latest.clone()),
+                )
+            })
+            .unwrap_or_else(|| {
+                (
+                    oled_core::HardwareMonitorSettings::default(),
+                    true,
+                    true,
+                    "NOT CHECKED YET".to_string(),
+                    None,
+                )
+            })
     });
     let text = status
         .map(|s| s.to_string())
         .unwrap_or_else(|| default_status(filtered_catalog("").len()));
     UI.with(|u| {
         let mut ui = u.borrow_mut();
-        build(&mut ui.form, &hw, dark, &text);
+        build(
+            &mut ui.form,
+            &hw,
+            dark,
+            &text,
+            auto_update,
+            &update_status,
+            update_latest.as_deref(),
+        );
     });
     if hwnd != 0 {
+        form::redraw(hwnd);
+    }
+}
+
+/// Refreshes the update status label and action button text in an open
+/// Settings window without rebuilding the form (keeps in-progress edits).
+pub unsafe fn refresh_update_ui() {
+    let hwnd = APP.with(|c| c.borrow().as_ref().map(|s| s.settings_hwnd).unwrap_or(0));
+    if hwnd == 0 {
+        return;
+    }
+    let (status, button) = APP.with(|c| {
+        c.borrow()
+            .as_ref()
+            .map(|s| {
+                (
+                    s.update_status.clone(),
+                    match &s.update_available {
+                        Some(info) => format!("GET UPDATE v{}", info.latest),
+                        None => "CHECK FOR UPDATES".to_string(),
+                    },
+                )
+            })
+            .unwrap_or_else(|| ("NOT CHECKED YET".into(), "CHECK FOR UPDATES".into()))
+    });
+    let changed = UI.with(|u| {
+        let mut ui = u.borrow_mut();
+        let a = ui.form.set_text(847, &status);
+        let b = ui.form.set_text(845, &button);
+        a || b
+    });
+    if changed {
         form::redraw(hwnd);
     }
 }
@@ -174,7 +257,7 @@ unsafe fn apply_settings(hwnd: Hwnd, reset: bool) {
             let f = &ui.form;
             let colors = [f.text_value(800), f.text_value(801), f.text_value(802), f.text_value(803)];
             let checks = [f.checked(810), f.checked(811), f.checked(812), f.checked(813), f.checked(814)];
-            (colors, checks, f.text_value(815))
+            (colors, checks, f.text_value(815), f.checked(846))
         });
         APP.with(|cell| {
             let mut borrow = cell.borrow_mut();
@@ -192,6 +275,7 @@ unsafe fn apply_settings(hwnd: Hwnd, reset: bool) {
                 hw.skin = if vals.1[4] { "bauhaus".into() } else { "neon".into() };
                 hw.max_floating_objects = vals.2.trim().parse::<u32>().unwrap_or(12).min(32);
             }
+            state.settings.auto_update_check = vals.3;
             save_settings(state);
             restart = state.monitor_enabled;
         });
@@ -200,6 +284,7 @@ unsafe fn apply_settings(hwnd: Hwnd, reset: bool) {
     if restart {
         restart_hw_if_active();
     }
+    super::maybe_auto_update_check();
 }
 
 unsafe fn assign_icon(row: usize) {
@@ -274,6 +359,15 @@ unsafe fn handle_event(hwnd: Hwnd, ev: Event) {
         }
         Event::Click(844) => {
             toggle_theme();
+        }
+        Event::Click(845) => {
+            // "CHECK FOR UPDATES" (or "GET UPDATE vX.Y.Z" when one is known).
+            let available = APP.with(|c| c.borrow().as_ref().and_then(|s| s.update_available.clone()));
+            if let Some(info) = available {
+                super::open_url(&info.url);
+            } else if begin_update_check() {
+                refresh_update_ui();
+            }
         }
         Event::List(824, row) => assign_icon(row),
         _ => {}

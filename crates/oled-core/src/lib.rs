@@ -143,6 +143,14 @@ pub struct AppSettings {
     pub static_care: StaticCareSettings,
     pub panel_care: PanelCareSettings,
     pub displays: Vec<DisplaySettings>,
+    /// Weekly GitHub release check (opt-out in Settings).
+    pub auto_update_check: bool,
+    /// Unix seconds of the last successful update check (0 = never).
+    pub last_update_check: u64,
+    /// Latest version found by the update check (empty when up to date).
+    pub available_update: String,
+    /// Release page URL for `available_update`.
+    pub available_update_url: String,
 }
 
 impl Default for AppSettings {
@@ -165,6 +173,10 @@ impl Default for AppSettings {
             static_care: StaticCareSettings::default(),
             panel_care: PanelCareSettings::default(),
             displays: Vec::new(),
+            auto_update_check: true,
+            last_update_check: 0,
+            available_update: String::new(),
+            available_update_url: String::new(),
         }
     }
 }
@@ -179,6 +191,8 @@ impl AppSettings {
             self.fullscreen_dim_pause_enabled = false;
         }
         self.schema_version = CURRENT_SCHEMA_VERSION;
+        self.available_update = self.available_update.trim().trim_start_matches(['v', 'V']).to_string();
+        self.available_update_url = self.available_update_url.trim().to_string();
         self.hardware_monitor.normalize();
         self.screensaver.idle_minutes = self.screensaver.idle_minutes.clamp(1, 240);
         self.idle_dim.idle_minutes = self.idle_dim.idle_minutes.clamp(1, 240);
@@ -1229,6 +1243,31 @@ mod tests {
         opted_in.normalize();
         assert!(opted_in.fullscreen_dim_pause_enabled);
         assert_eq!(opted_in.schema_version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn update_check_settings_default_and_roundtrip() {
+        let fresh = AppSettings::default();
+        assert!(fresh.auto_update_check);
+        assert_eq!(fresh.last_update_check, 0);
+        assert!(fresh.available_update.is_empty());
+        assert!(fresh.available_update_url.is_empty());
+
+        // Settings saved before this feature existed load with auto-check on.
+        let mut old: AppSettings = serde_json::from_str(r#"{"schemaVersion":2,"displays":[]}"#).unwrap();
+        old.normalize();
+        assert!(old.auto_update_check);
+        old.auto_update_check = false;
+        old.last_update_check = 1_700_000_000;
+        old.available_update = "v2.1.0".into();
+        old.available_update_url = " https://example.invalid/release ".into();
+        let json = serde_json::to_string(&old).unwrap();
+        let mut back: AppSettings = serde_json::from_str(&json).unwrap();
+        back.normalize();
+        assert!(!back.auto_update_check);
+        assert_eq!(back.last_update_check, 1_700_000_000);
+        assert_eq!(back.available_update, "2.1.0");
+        assert_eq!(back.available_update_url, "https://example.invalid/release");
     }
 
     #[test]
