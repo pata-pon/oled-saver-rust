@@ -32,6 +32,14 @@ a game is active):
 
 ![Hardware monitor overlay](docs/screenshots/hw-monitor.png)
 
+**Multi-monitor tiling** — the Quick Panel draws one card per active monitor and
+tiles 3+ monitors into a grid that resizes with the work area (simulated 6- and
+12-monitor test layouts):
+
+| 6 monitors (2 × 3) | 12 monitors (3 × 4) |
+| :---: | :---: |
+| ![6 tiled monitor cards](docs/screenshots/multi-monitor-6.png) | ![12 tiled monitor cards](docs/screenshots/multi-monitor-12.png) |
+
 Logo concepts being considered are in [`assets/logos/`](assets/logos/README.md).
 
 ---
@@ -43,8 +51,8 @@ All release artifacts are on the
 
 | File | Size | What it is |
 | --- | --- | --- |
-| `oled-saver-2.0.1-windows-x64-portable.zip` | ~1.31 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
-| `OledSaver-Setup-2.0.1.exe` | ~3.05 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
+| `oled-saver-2.0.2-windows-x64-portable.zip` | ~1.32 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
+| `OledSaver-Setup-2.0.2.exe` | ~3.05 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
 
 - **Requirements:** Windows 10/11 x64 (developed and tested on Windows 11).
 - **No admin rights** are needed at runtime. Settings live in
@@ -110,7 +118,12 @@ and places the logo to its right, centred on the text).
   0/25/50/75 % presets, and the separate **Start with Windows** card. Right
   display cards: friendly monitor name, mode dropdown (Auto / Hardware DDC /
   Gamma / Overlay / Off), sliders with tick dots and colour fill, **USE**
-  toggle, **Identify** / **Inspect** buttons. Opens automatically on launch.
+  toggle, **Identify** / **Inspect** buttons. One card per detected monitor;
+  1–2 monitors use the classic single column (920×704), 3+ monitors tile into
+  a grid (2 columns for up to 4–8 monitors depending on work-area height, 3+
+  columns for larger counts) and the panel resizes/repositions automatically
+  inside the primary work area when the monitor count changes. Opens
+  automatically on launch.
 - **Settings** (`settings_ui.rs`, 1000×700): hardware-monitor appearance card
   (4 colours with swatches + hex fields, checkboxes for grid / particles /
   floating objects / motion / Bauhaus skin, `MAX FLOATING OBJECTS` 0–32 default
@@ -131,6 +144,28 @@ and places the logo to its right, centred on the text).
 ---
 
 ## Features
+
+### Multi-monitor & hot-plug
+
+- **Displays are re-enumerated dynamically** (every dimming tick, when the
+  Quick Panel opens/repaints, and once per second while the hardware monitor
+  is active) instead of snapshotting monitors only at startup. A monitor that
+  was powered off, plugged in, rotated or resized *after* the app started is
+  picked up automatically: its runtime is added, saved per-monitor settings
+  (dim level, mode, enabled) apply to it, a Quick Panel card appears, and the
+  HW overlay / secondary blackout windows are created for it. Removed monitors
+  have their gamma/DDC state restored and their overlay/blackout windows torn
+  down. A transient empty enumeration never clears the current displays.
+- **Flexible tiling:** the Quick Panel renders one card per monitor and tiles
+  additional monitors into columns/rows based on the primary work area
+  (1–2 monitors keep the classic 920×704 panel; 3–4 tile 2×2 at 1398×704;
+  5–8 tile 2 columns with extra rows; 12 monitors use 3×4 at 1916×1120 on a
+  2560×1440 desktop, and 1080p work areas switch to 3 columns sooner). Card
+  width shrinks to fit (min 360 px) and the borderless panel resizes itself
+  and stays clamped inside the work area when the count changes while open.
+- The hardware-monitor overlay windows and secondary-blackout windows sync
+  with the live secondary-display list each second, so hot-plugged or
+  re-arranged monitors are covered without toggling anything.
 
 ### Hardware monitor overlay (Bauhaus skin + optional neon skin)
 
@@ -246,7 +281,7 @@ wall time; idle scenarios use fresh settings (`{"darkMode":true}`) over
 | | GPU dedicated memory | 51.8 MB | 51.6 MB |
 | | Working set / Private | 54–55 / 52.6 MB | 53.4 / 55.2 MB |
 | | Handles / Threads | 1194 / 36 | 1105 / 33 |
-| **Release binary** | Size | 2,151,424 bytes | 2,171,392 bytes (+0.9 %; the new multi-size icon grows from 25.6 KB to 46.9 KB) |
+| **Release binary** | Size | 2,151,424 bytes | 2,175,488 bytes (+1.1 %; the new multi-size icon grows from 25.6 KB to 46.9 KB) |
 
 What produced the improvement:
 
@@ -280,16 +315,19 @@ cargo build --release
 .\target\release\oled-saver.exe --hw-monitor
 ```
 
-**Tests:** 23 pass — 12 in `oled-core` (settings normalization, fullscreen-pause
-default + schema 1 → 2 migration, dimming / schedule / sunset transitions, warm
-ramps, panel-care tracker/score, reminder timing, hotkey parsing, FPS
-accumulator/history) and 11 in `oled-platform`
-(DDC/CI capabilities + safe VCP probe, ambient sample no-op, gamma dim/warm
-ramp, display enumeration, FPS PresentMon parsing, OBS SHA-1/base64 vectors,
-WebSocket config + log-state parsing, Steam VDF parsing + exe matching).
+**Tests:** 26 pass — 2 in `oled-app` (Quick Panel grid tiling for 1–20 monitors
+on 1440p/1080p work areas, card containment & overlap checks), 12 in
+`oled-core` (settings normalization, fullscreen-pause default + schema 1 → 2
+migration, dimming / schedule / sunset transitions, warm ramps, panel-care
+tracker/score, reminder timing, hotkey parsing, FPS accumulator/history) and
+12 in `oled-platform` (DDC/CI capabilities + safe VCP probe, ambient sample
+no-op, gamma dim/warm ramp, display enumeration, display runtime add /
+geometry-update / transient-empty sync, FPS PresentMon parsing, OBS
+SHA-1/base64 vectors, WebSocket config + log-state parsing, Steam VDF parsing
++ exe matching).
 
 **Packaging** (`tools/package.ps1`): builds the portable zip in `dist/` and,
-when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.0.1.exe` from
+when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.0.2.exe` from
 `packaging/oled-saver.iss`. `tools/make-icon.ps1` regenerates the app icon.
 
 **Dimming verification:** a 31-check end-to-end matrix was run against the
@@ -300,6 +338,15 @@ fullscreen pause (fullscreen on DISPLAY1 vs DISPLAY2, and window no longer
 fullscreen), explicit Pause/Resume, graceful exit restore, forced-kill
 recovery on next launch, overlay-mode displays, and schema 1 → 2 migration.
 
+**Hot-plug / multi-monitor verification:** with a test build that hides
+DISPLAY2 for the first 2.6 s of process life (simulating a monitor powered on
+after the app starts), the panel first showed one card and dimming applied only
+to DISPLAY1; once the second monitor appeared, dimming (50 %) was applied to
+both displays with the panel closed and reopening the panel showed both cards.
+Simulated 6- and 12-monitor runs tiled the panel to 1398×910 (2×3) and
+1916×1120 (3×4) with all controls inside their cards; the temporary test
+hooks were removed before the release build.
+
 ---
 
 ## Workspace layout
@@ -307,7 +354,7 @@ recovery on next launch, overlay-mode displays, and schema 1 → 2 migration.
 | Path | Role |
 | --- | --- |
 | `crates/oled-core/src/lib.rs` | Settings models/store, schedule/sunset/warmth helpers, pattern normalization, panel-care tracker, hotkey parser, hardware history, game sessions, FPS accumulator |
-| `crates/oled-platform/src/dimming.rs` | Gamma/warm ramps, overlay/blackout engine, hardware DDC mode, recovery, modifiers |
+| `crates/oled-platform/src/dimming.rs` | Gamma/warm ramps, overlay/blackout engine, hardware DDC mode, recovery, modifiers, dynamic display runtime sync (hot-plug add/remove/geometry) |
 | `crates/oled-platform/src/ddc.rs` | DDC/CI physical monitor probe, VCP 0x10 get/set, readback, restore |
 | `crates/oled-platform/src/ambient.rs` | Optional ACPI ambient light sensor WMI service |
 | `crates/oled-platform/src/hardware.rs` | CPU / RAM / PDH GPU sampling |
@@ -321,7 +368,7 @@ recovery on next launch, overlay-mode displays, and schema 1 → 2 migration.
 | `crates/oled-app/src/form.rs` | Reusable GDI+ Bauhaus form toolkit (palette, cards, inputs, checkboxes, dropdowns, lists, buttons, chrome) |
 | `crates/oled-app/src/settings_ui.rs` | Custom Settings dialog (hardware-monitor appearance + icon selection) |
 | `crates/oled-app/src/automation_ui.rs` | Custom Automation, profiles, panel care, hotkeys and screensaver editor |
-| `crates/oled-app/src/quick_panel.rs` | Borderless GDI+ Quick Panel (Pause ring, actions, presets, display cards, Identify/Inspect) |
+| `crates/oled-app/src/quick_panel.rs` | Borderless GDI+ Quick Panel (Pause ring, actions, presets, display cards with work-area grid tiling for 1–N monitors, Identify/Inspect) |
 | `crates/oled-app/src/tray_menu.rs` | Custom GDI+ tray menu |
 | `crates/oled-app/src/render.rs` | D3D11 / D2D / DirectWrite renderer with Bauhaus and neon skins |
 | `crates/oled-app/src/care.rs` | Static-care / region-care / refresh glyph overlays |

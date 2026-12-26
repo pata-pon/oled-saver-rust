@@ -26,7 +26,6 @@ const WM_LBUTTONUP_MSG2: u32 = 0x0202;
 const WM_CAPTURECHANGED_MSG: u32 = 0x0215;
 const WM_MOUSELEAVE_MSG: u32 = 0x02A3;
 const WM_NCHITTEST_MSG: u32 = 0x0084;
-const CLIENT_W: i32 = 920;
 const CLIENT_MIN_H: i32 = 704;
 const BODY_Y: f32 = 190.0;
 const LEFT_X: f32 = 28.0;
@@ -36,6 +35,14 @@ const RIGHT_X: f32 = 352.0;
 const CARD_H: f32 = 192.0;
 const CARD_GAP: f32 = 18.0;
 const RIGHT_MARGIN: f32 = 28.0;
+/// Card width in the classic single-column layout (1-2 monitors).
+const CARD_W_SINGLE: f32 = 540.0;
+/// Widest card used when monitors are tiled in multiple columns.
+const CARD_W_MULTI_MAX: f32 = 500.0;
+/// Narrowest usable card (dropdown + slider + Identify/Inspect still fit).
+const CARD_MIN_W: f32 = 360.0;
+/// Space kept below the last card row for the bottom-right Bauhaus decoration.
+const BOTTOM_DECO_SPACE: f32 = 108.0;
 const MODES: [&str; 5] = ["auto", "hardware", "gamma", "overlay", "off"];
 const MODE_LABELS: [&str; 5] = ["AUTO", "HARDWARE DDC", "GAMMA", "OVERLAY", "OFF"];
 
@@ -416,6 +423,8 @@ unsafe fn model() -> Model {
         let Some(state) = borrow.as_mut() else {
             return Model { dark: true, paused: false, monitor: false, blackout: false, screensaver: false, start_windows: false, displays: Vec::new() };
         };
+        // Pick up monitors that were powered on / plugged in since the last tick.
+        state.dim_manager.refresh();
         let mut displays = Vec::new();
         for info in state.dim_manager.displays() {
             let ds = ensure_display_setting(state, &info.device_name).clone();
@@ -477,7 +486,86 @@ fn distance(x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
     ((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2)).sqrt()
 }
 
-fn layout(w: f32, _h: f32, n: usize) -> Layout {
+#[repr(C)]
+struct WorkRectRaw {
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+}
+
+/// Primary monitor work area (excludes the taskbar), in physical pixels.
+/// Falls back to the full primary screen if the query fails.
+unsafe fn work_area() -> (f32, f32, f32, f32) {
+    let mut wr = WorkRectRaw { left: 0, top: 0, right: 0, bottom: 0 };
+    if SystemParametersInfoW(0x0030, 0, &mut wr as *mut WorkRectRaw as *mut c_void, 0) != 0
+        && wr.right > wr.left
+        && wr.bottom > wr.top
+    {
+        return (wr.left as f32, wr.top as f32, (wr.right - wr.left) as f32, (wr.bottom - wr.top) as f32);
+    }
+    (0.0, 0.0, GetSystemMetrics(0) as f32, GetSystemMetrics(1) as f32)
+}
+
+/// Card tiling geometry: `cols` columns by `rows` rows with the given card width.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Grid {
+    cols: usize,
+    rows: usize,
+    card_w: f32,
+}
+
+fn card_width_for(cols: usize, work_w: f32) -> f32 {
+    if cols <= 1 {
+        CARD_W_SINGLE
+    } else {
+        let avail = work_w - RIGHT_X - RIGHT_MARGIN - (cols as f32 - 1.0) * CARD_GAP;
+        (avail / cols as f32).clamp(CARD_MIN_W, CARD_W_MULTI_MAX)
+    }
+}
+
+fn client_width_for(cols: usize, card_w: f32) -> f32 {
+    RIGHT_X + cols as f32 * card_w + (cols.max(1) as f32 - 1.0) * CARD_GAP + RIGHT_MARGIN
+}
+
+fn client_height_for(rows: usize) -> f32 {
+    let rows = rows.max(1) as f32;
+    (BODY_Y + rows * CARD_H + (rows - 1.0) * CARD_GAP + BOTTOM_DECO_SPACE).max(CLIENT_MIN_H as f32)
+}
+
+/// Chooses a tiling for `n` monitors inside the available work area:
+/// 1-2 monitors keep the classic single column (920x704 panel); 3+ monitors
+/// tile into as few rows as possible, adding columns when the work area
+/// cannot fit more stacked rows.
+fn grid_for(n: usize, work_w: f32, work_h: f32) -> Grid {
+    let n = n.max(1);
+    if n <= 2 {
+        return Grid { cols: 1, rows: n, card_w: CARD_W_SINGLE };
+    }
+    let mut fallback = Grid { cols: 1, rows: n, card_w: CARD_W_SINGLE };
+    for cols in 2..=n {
+        let rows = (n + cols - 1) / cols;
+        let card_w = card_width_for(cols, work_w);
+        let w = client_width_for(cols, card_w);
+        let h = client_height_for(rows);
+        if w <= work_w {
+            fallback = Grid { cols, rows, card_w };
+            if h <= work_h {
+                return fallback;
+            }
+        }
+    }
+    fallback
+}
+
+fn desired_client_size(n: usize, work_w: f32, work_h: f32) -> (i32, i32) {
+    let g = grid_for(n, work_w, work_h);
+    let w = client_width_for(g.cols, g.card_w).ceil() as i32;
+    let h = client_height_for(g.rows).ceil() as i32;
+    (w, h)
+}
+
+fn layout_for(w: f32, _h: f32, n: usize, grid: Grid) -> Layout {
     let left = rect(LEFT_X, BODY_Y, LEFT_W, LEFT_H);
     let ring_cx = LEFT_X + LEFT_W * 0.5;
     let ring_cy = BODY_Y + 104.0;
@@ -493,11 +581,13 @@ fn layout(w: f32, _h: f32, n: usize) -> Layout {
     let start = rect(LEFT_X, BODY_Y + LEFT_H + 16.0, LEFT_W, 46.0);
     let theme_switch = rect(w - 190.0, 44.0, 162.0, 36.0);
     let settings_btn = rect(w - 128.0, 88.0, 100.0, 34.0);
-    let card_w = (w - RIGHT_X - RIGHT_MARGIN).max(360.0);
+    let card_w = grid.card_w;
     let mut cards = Vec::with_capacity(n);
     for i in 0..n {
-        let cx = RIGHT_X;
-        let cy = BODY_Y + i as f32 * (CARD_H + CARD_GAP);
+        let col = i % grid.cols;
+        let row = i / grid.cols;
+        let cx = RIGHT_X + col as f32 * (card_w + CARD_GAP);
+        let cy = BODY_Y + row as f32 * (CARD_H + CARD_GAP);
         let mode = rect(cx + 24.0, cy + 52.0, 162.0, 40.0);
         let slider_x = cx + 212.0;
         let slider_w = (card_w - 212.0 - 28.0).max(80.0);
@@ -510,6 +600,12 @@ fn layout(w: f32, _h: f32, n: usize) -> Layout {
         cards.push(CardLayout { x: cx, y: cy, w: card_w, h: CARD_H, mode, slider_x, slider_w, slider_y, use_cx, use_cy, use_area, identify, inspect });
     }
     Layout { win_w: w, left, ring_cx, ring_cy, ring_r, actions, saver, theme_switch, settings_btn, presets, preset_w: presets.Width / 4.0, preset_label_y, start, cards }
+}
+
+unsafe fn layout(w: f32, h: f32, n: usize) -> Layout {
+    let (_, _, work_w, work_h) = work_area();
+    let grid = grid_for(n, work_w, work_h);
+    layout_for(w, h, n, grid)
 }
 fn hit_test(l: &Layout, x: f32, y: f32, dropdown: Option<usize>) -> Option<Hit> {
     let min_r = rect(l.win_w - 94.0, 12.0, 34.0, 30.0);
@@ -615,23 +711,70 @@ pub unsafe fn refresh() {
     }
 }
 
+/// Resizes the borderless panel to the tiling for the current monitor count
+/// when monitors were added/removed while it was open, keeping it inside the
+/// primary work area.
+unsafe fn sync_panel_size(hwnd: isize) {
+    let count = APP.with(|c| {
+        let mut borrow = c.borrow_mut();
+        if let Some(state) = borrow.as_mut() {
+            state.dim_manager.refresh();
+            state.dim_manager.displays().len()
+        } else {
+            0
+        }
+    })
+    .max(1);
+    let (wl, wt, ww, wh) = work_area();
+    let (dw, dh) = desired_client_size(count, ww, wh);
+    let win = windows::Win32::Foundation::HWND(hwnd as *mut c_void);
+    let mut rc = RECT::default();
+    let _ = windows::Win32::UI::WindowsAndMessaging::GetClientRect(win, &mut rc);
+    if rc.right - rc.left == dw && rc.bottom - rc.top == dh {
+        return;
+    }
+    let mut wr = RECT::default();
+    let _ = windows::Win32::UI::WindowsAndMessaging::GetWindowRect(win, &mut wr);
+    let mut x = wr.left;
+    let mut y = wr.top;
+    if (x + dw) as f32 > wl + ww - 8.0 {
+        x = (wl + ww - 8.0 - dw as f32) as i32;
+    }
+    if (y + dh) as f32 > wt + wh - 8.0 {
+        y = (wt + wh - 8.0 - dh as f32) as i32;
+    }
+    if (x as f32) < wl + 8.0 {
+        x = (wl + 8.0) as i32;
+    }
+    if (y as f32) < wt + 8.0 {
+        y = (wt + 8.0) as i32;
+    }
+    let _ = SetWindowPos(hwnd, 0, x, y, dw, dh, 0x0004 | SWP_NOACTIVATE);
+}
+
 pub unsafe fn open() {
     let existing = APP.with(|c| c.borrow().as_ref().map(|s| s.panel_hwnd).unwrap_or(0));
     if existing != 0 {
         ShowWindow(existing, 9);
         SetForegroundWindow(existing);
+        sync_panel_size(existing);
         refresh();
         return;
     }
-    let count = APP.with(|c| c.borrow().as_ref().map(|s| s.dim_manager.displays().len()).unwrap_or(0)).clamp(1, 6);
-    let right_total = count as f32 * CARD_H + (count.saturating_sub(1)) as f32 * CARD_GAP;
-    let client_h = ((BODY_Y + right_total + 28.0).max(CLIENT_MIN_H as f32)).ceil() as i32;
-    let outer_w = CLIENT_W;
-    let outer_h = client_h;
-    let sw = GetSystemMetrics(0);
-    let sh = GetSystemMetrics(1);
-    let x = (sw - outer_w - 32).max(8);
-    let y = (sh - outer_h - 72).max(8);
+    let count = APP.with(|c| {
+        let mut borrow = c.borrow_mut();
+        if let Some(state) = borrow.as_mut() {
+            state.dim_manager.refresh();
+            state.dim_manager.displays().len()
+        } else {
+            0
+        }
+    })
+    .max(1);
+    let (wl, wt, ww, wh) = work_area();
+    let (outer_w, outer_h) = desired_client_size(count, ww, wh);
+    let x = ((wl + ww) - outer_w as f32 - 32.0).max(wl + 8.0) as i32;
+    let y = ((wt + wh) - outer_h as f32 - 72.0).max(wt + 8.0) as i32;
     let class = wide("OledSaverRustPanel");
     let title = wide("OLED Saver");
     let hwnd = match windows::Win32::UI::WindowsAndMessaging::CreateWindowExW(
@@ -1176,6 +1319,11 @@ pub unsafe extern "system" fn wnd_proc(hwnd: isize, msg: u32, wparam: usize, lpa
                 });
                 let tick = TIMER_TICKS.fetch_add(1, Ordering::Relaxed);
                 if fast || tick % 16 == 15 {
+                    // Once a second, reconcile the panel size with the monitor
+                    // tiling before repainting (handles hot-plugged monitors).
+                    if !fast {
+                        sync_panel_size(hwnd);
+                    }
                     let _ = windows::Win32::Graphics::Gdi::InvalidateRect(win, None, false);
                 } else {
                     paint_strip(hwnd);
@@ -1283,5 +1431,103 @@ pub unsafe extern "system" fn wnd_proc(hwnd: isize, msg: u32, wparam: usize, lpa
             0
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grid_tiles_one_to_many_monitors() {
+        // 1-2 monitors keep the classic 920x704 single-column panel.
+        for n in 1..=2 {
+            let g = grid_for(n, 2560.0, 1400.0);
+            assert_eq!((g.cols, g.rows, g.card_w), (1, n, CARD_W_SINGLE));
+            assert_eq!(desired_client_size(n, 2560.0, 1400.0), (920, 704));
+            assert_eq!(desired_client_size(n, 1920.0, 1040.0), (920, 704));
+        }
+
+        // 3-4 monitors tile 2 x 2 on a 2560x1440 desktop.
+        for n in 3..=4 {
+            let g = grid_for(n, 2560.0, 1400.0);
+            assert_eq!((g.cols, g.rows), (2, 2));
+            let (w, h) = desired_client_size(n, 2560.0, 1400.0);
+            assert!(w > 920 && w <= 2560 && h == 704);
+            assert_eq!(grid_for(n, 1920.0, 1040.0).cols, 2);
+        }
+
+        // 5-8 monitors keep two columns with extra rows while they fit.
+        assert_eq!(grid_for(6, 2560.0, 1400.0).rows, 3);
+        let g8 = grid_for(8, 2560.0, 1400.0);
+        assert_eq!((g8.cols, g8.rows), (2, 4));
+        let (w, h) = desired_client_size(8, 2560.0, 1400.0);
+        assert!(w <= 2560 && h <= 1400);
+
+        // 12 monitors spill into 3 columns x 4 rows on 1440p.
+        let g12 = grid_for(12, 2560.0, 1400.0);
+        assert_eq!((g12.cols, g12.rows), (3, 4));
+        let (w, h) = desired_client_size(12, 2560.0, 1400.0);
+        assert!(w <= 2560 && h <= 1400);
+
+        // 1080p work area: 7 monitors use at least 3 columns so height fits.
+        let g7 = grid_for(7, 1920.0, 1040.0);
+        assert!(g7.cols >= 3 && g7.cols * g7.rows >= 7);
+        let (w, h) = desired_client_size(7, 1920.0, 1040.0);
+        assert!(w <= 1920 && h <= 1040);
+
+        // Huge counts always produce a tiling covering every monitor.
+        for n in [9usize, 10, 11, 15, 16, 20] {
+            for (ww, wh) in [(2560.0f32, 1400.0f32), (1920.0, 1040.0)] {
+                let g = grid_for(n, ww, wh);
+                assert!(g.cols >= 1 && g.rows >= 1 && g.cols * g.rows >= n, "n={n} {ww}x{wh} -> {g:?}");
+                assert!(g.card_w >= CARD_MIN_W);
+            }
+        }
+    }
+
+    #[test]
+    fn tiled_cards_stay_inside_window_and_do_not_overlap() {
+        for (n, ww, wh) in [
+            (1usize, 2560.0f32, 1400.0f32),
+            (2, 2560.0, 1400.0),
+            (3, 2560.0, 1400.0),
+            (4, 2560.0, 1400.0),
+            (5, 2560.0, 1400.0),
+            (6, 1920.0, 1040.0),
+            (8, 2560.0, 1400.0),
+            (9, 2560.0, 1400.0),
+            (12, 2560.0, 1400.0),
+        ] {
+            let (w, h) = desired_client_size(n, ww, wh);
+            assert!(w as f32 <= ww && h as f32 <= wh, "n={n} window {w}x{h} exceeds {ww}x{wh}");
+            let grid = grid_for(n, ww, wh);
+            let l = layout_for(w as f32, h as f32, n, grid);
+            assert_eq!(l.cards.len(), n);
+            for (i, c) in l.cards.iter().enumerate() {
+                assert!(c.x >= 0.0 && c.y >= 0.0);
+                assert!(c.x + c.w <= w as f32 + 0.01, "card {i} overflows width (n={n})");
+                assert!(c.y + c.h + 8.0 <= h as f32 + 0.01, "card {i} overflows height (n={n})");
+                // Leave the bottom-right decoration strip clear.
+                assert!(c.y + c.h + 12.0 <= h as f32 + 0.01, "card {i} overlaps bottom strip (n={n})");
+                for prev in &l.cards[..i] {
+                    let separate = c.x + c.w <= prev.x
+                        || prev.x + prev.w <= c.x
+                        || c.y + c.h <= prev.y
+                        || prev.y + prev.h <= c.y;
+                    assert!(separate, "card {i} overlaps card at n={n}");
+                }
+                // Interactive controls stay inside their card.
+                assert!(c.mode.X >= c.x && c.mode.X + c.mode.Width <= c.x + c.w);
+                assert!(c.identify.X >= c.x && c.identify.X + c.identify.Width <= c.inspect.X);
+                assert!(c.inspect.X + c.inspect.Width <= c.x + c.w + 0.01);
+                assert!(c.slider_x >= c.x && c.slider_x + c.slider_w <= c.x + c.w + 0.01);
+                assert!(c.use_area.X >= c.x && c.use_cy < c.y + c.h);
+            }
+            // The sidebar never collides with the card grid.
+            for c in &l.cards {
+                assert!(c.x >= l.left.X + l.left.Width + 10.0);
+            }
+        }
     }
 }

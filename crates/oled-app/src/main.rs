@@ -178,6 +178,7 @@ extern "system" {
     fn ValidateRect(hwnd: Hwnd, rect: *const c_void) -> i32;
     fn SetProcessDpiAwarenessContext(value: isize) -> i32;
     fn GetSystemMetrics(index: i32) -> i32;
+    fn SystemParametersInfoW(action: u32, param: u32, pv: *mut c_void, win_ini: u32) -> i32;
     fn RegisterHotKey(hwnd: Hwnd, id: i32, modifiers: u32, vk: u32) -> i32;
     fn UnregisterHotKey(hwnd: Hwnd, id: i32) -> i32;
     fn GetLastInputInfo(info: *mut LastInputInfo) -> i32;
@@ -298,6 +299,7 @@ unsafe extern "system" fn keyboard_hook_proc(ncode: i32, wparam: usize, lparam: 
 struct OverlayWin {
     hwnd: Hwnd,
     renderer: OverlayRenderer,
+    display: DisplayInfo,
 }
 
 struct AppState {
@@ -316,7 +318,7 @@ struct AppState {
     dim_manager: DisplayManager,
     paused: bool,
     secondary_blackout: bool,
-    blackout_hwnds: Vec<isize>,
+    blackout_hwnds: Vec<(Hwnd, DisplayInfo)>,
     toggle_memory: HashMap<String, u8>,
     panel_hwnd: Hwnd,
     settings_hwnd: Hwnd,
@@ -397,7 +399,55 @@ unsafe fn create_overlay_window(display: &DisplayInfo, hw_settings: &oled_core::
         display.height,
         SWP_NOACTIVATE | SWP_SHOWWINDOW,
     );
-    Some(OverlayWin { hwnd, renderer })
+    Some(OverlayWin { hwnd, renderer, display: display.clone() })
+}
+
+/// Keeps the hardware-monitor overlay windows in sync with the current
+/// secondary displays so a monitor powered on / plugged in while the overlay
+/// is active gets its overlay (and removed or resized monitors are updated).
+unsafe fn sync_overlays(state: &mut AppState) {
+    if !state.monitor_enabled {
+        return;
+    }
+    let current = secondary_displays();
+    let mut i = 0;
+    while i < state.overlays.len() {
+        let ov = &state.overlays[i];
+        let keep = current.iter().any(|d| {
+            d.device_name.eq_ignore_ascii_case(&ov.display.device_name)
+                && d.left == ov.display.left
+                && d.top == ov.display.top
+                && d.width == ov.display.width
+                && d.height == ov.display.height
+        });
+        if keep {
+            i += 1;
+        } else {
+            let ov = state.overlays.remove(i);
+            DestroyWindow(ov.hwnd);
+        }
+    }
+    let mut added = false;
+    for display in current {
+        if !state
+            .overlays
+            .iter()
+            .any(|o| o.display.device_name.eq_ignore_ascii_case(&display.device_name))
+        {
+            if let Some(overlay) =
+                create_overlay_window(&display, &state.settings.hardware_monitor, state.settings.dark_mode)
+            {
+                state.overlays.push(overlay);
+                added = true;
+            }
+        }
+    }
+    if added {
+        SetTimer(state.tray_hwnd, TIMER_RENDER, 62, 0);
+    }
+    if state.overlays.is_empty() {
+        KillTimer(state.tray_hwnd, TIMER_RENDER);
+    }
 }
 
 unsafe fn set_monitor_enabled(enable: bool) {
@@ -648,6 +698,9 @@ unsafe extern "system" fn tray_wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lpa
                     poll_ambient(state);
                     apply_dimming(state, &snapshot);
                     run_care_tick(state, &snapshot);
+                    // Follow hot-plugged / powered-on monitors for overlays and blackout.
+                    sync_overlays(state);
+                    update_blackout_windows(state);
                 }
             });
             check_screensaver_idle();
@@ -1006,14 +1059,40 @@ unsafe fn create_blackout_window(display: &DisplayInfo) -> isize {
 
 unsafe fn update_blackout_windows(state: &mut AppState) {
     if state.secondary_blackout && !state.monitor_enabled {
-        if state.blackout_hwnds.is_empty() {
-            for display in secondary_displays() {
+        let current = secondary_displays();
+        let mut i = 0;
+        while i < state.blackout_hwnds.len() {
+            let (_, d) = &state.blackout_hwnds[i];
+            let keep = current.iter().any(|c| {
+                c.device_name.eq_ignore_ascii_case(&d.device_name)
+                    && c.left == d.left
+                    && c.top == d.top
+                    && c.width == d.width
+                    && c.height == d.height
+            });
+            if keep {
+                i += 1;
+            } else {
+                let (hwnd, _) = state.blackout_hwnds.remove(i);
+                DestroyWindow(hwnd);
+            }
+        }
+        for display in current {
+            if !state
+                .blackout_hwnds
+                .iter()
+                .any(|(_, d)| d.device_name.eq_ignore_ascii_case(&display.device_name))
+            {
                 let hwnd = create_blackout_window(&display);
-                if hwnd != 0 { state.blackout_hwnds.push(hwnd); }
+                if hwnd != 0 {
+                    state.blackout_hwnds.push((hwnd, display));
+                }
             }
         }
     } else {
-        for hwnd in state.blackout_hwnds.drain(..) { DestroyWindow(hwnd); }
+        for (hwnd, _) in state.blackout_hwnds.drain(..) {
+            DestroyWindow(hwnd);
+        }
     }
 }
 
@@ -1446,7 +1525,7 @@ fn main() {
                 state.dim_manager.restore_all();
                 screensaver::stop();
                 osd::hide();
-                for hwnd in state.blackout_hwnds.drain(..) { DestroyWindow(hwnd); }
+                for (hwnd, _) in state.blackout_hwnds.drain(..) { DestroyWindow(hwnd); }
                 if state.keyboard_hook != 0 {
                     UnhookWindowsHookEx(state.keyboard_hook);
                 }

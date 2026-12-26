@@ -211,6 +211,22 @@ pub struct DimModifiers {
     pub profile_display_id: Option<String>,
 }
 
+fn create_runtime(info: DisplayInfo) -> DisplayRuntime {
+    let original_gamma = read_gamma(&info.device_name);
+    DisplayRuntime {
+        info,
+        original_gamma,
+        gamma_applied: false,
+        gamma_percent: 0,
+        gamma_warmth_k: 0,
+        overlay_hwnd: 0,
+        overlay_alpha: 0,
+        hardware: None,
+        hardware_retry_at: None,
+        hardware_applied: false,
+    }
+}
+
 pub struct DisplayManager {
     runtimes: Vec<DisplayRuntime>,
     class_registered: bool,
@@ -219,26 +235,64 @@ pub struct DisplayManager {
 impl DisplayManager {
     pub fn new() -> Self {
         restore_pending_recovery();
-        let infos = display::enumerate();
-        let runtimes = infos
-            .into_iter()
-            .map(|info| {
-                let original_gamma = read_gamma(&info.device_name);
-                DisplayRuntime {
-                    info,
-                    original_gamma,
-                    gamma_applied: false,
-                    gamma_percent: 0,
-                    gamma_warmth_k: 0,
-                    overlay_hwnd: 0,
-                    overlay_alpha: 0,
-                    hardware: None,
-                    hardware_retry_at: None,
-                    hardware_applied: false,
-                }
-            })
-            .collect();
+        let runtimes = display::enumerate().into_iter().map(create_runtime).collect();
         Self { runtimes, class_registered: false }
+    }
+
+    /// Re-enumerates the active monitors and reconciles the runtime list.
+    /// Monitors powered on / plugged in after startup are added (so they get
+    /// dimming and a Quick Panel card), removed monitors are restored and
+    /// dropped, and geometry/name changes are picked up in place.
+    fn sync_displays(&mut self, infos: Vec<DisplayInfo>) {
+        if infos.is_empty() {
+            return;
+        }
+        let mut next: Vec<DisplayRuntime> = Vec::with_capacity(infos.len());
+        for info in infos {
+            if let Some(pos) = self
+                .runtimes
+                .iter()
+                .position(|rt| rt.info.device_name.eq_ignore_ascii_case(&info.device_name))
+            {
+                let mut rt = self.runtimes.swap_remove(pos);
+                let moved = rt.info.left != info.left
+                    || rt.info.top != info.top
+                    || rt.info.width != info.width
+                    || rt.info.height != info.height;
+                rt.info = info;
+                if moved && rt.overlay_hwnd != 0 {
+                    // Keep an existing dim overlay aligned with the new geometry.
+                    unsafe {
+                        SetWindowPos(
+                            rt.overlay_hwnd,
+                            HWND_TOPMOST,
+                            rt.info.left,
+                            rt.info.top,
+                            rt.info.width,
+                            rt.info.height,
+                            SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                        );
+                    }
+                }
+                next.push(rt);
+            } else {
+                next.push(create_runtime(info));
+            }
+        }
+        // Anything still in self.runtimes is no longer attached: undo its
+        // dimming/hardware state and tear down its overlay.
+        for mut rt in self.runtimes.drain(..) {
+            restore_runtime(&mut rt);
+            destroy_overlay(&mut rt);
+        }
+        self.runtimes = next;
+    }
+
+    /// Cheap public hook for UI code that needs the up-to-date monitor list
+    /// before the next dimming tick (e.g. opening/repainting the Quick Panel).
+    pub fn refresh(&mut self) {
+        let infos = display::enumerate();
+        self.sync_displays(infos);
     }
 
     pub fn displays(&self) -> Vec<DisplayInfo> {
@@ -271,6 +325,8 @@ impl DisplayManager {
     }
 
     pub fn apply(&mut self, settings: &AppSettings, modifiers: DimModifiers) {
+        let infos = display::enumerate();
+        self.sync_displays(infos);
         self.register_overlay_class();
         let display_settings: Vec<DisplaySettings> = self
             .runtimes
@@ -633,5 +689,55 @@ mod tests {
         assert!(blue < green);
         let neutral = build_gamma_ramp(&orig, 0, Some(6500));
         assert_eq!(neutral, orig);
+    }
+
+    fn fake_display(device: &str, left: i32, width: i32, height: i32, primary: bool, name: &str) -> DisplayInfo {
+        DisplayInfo {
+            device_name: device.into(),
+            left,
+            top: 0,
+            width,
+            height,
+            primary,
+            refresh_hz: 60,
+            hmonitor: 0,
+            friendly_name: name.into(),
+        }
+    }
+
+    #[test]
+    fn sync_displays_adds_updates_and_removes_monitors() {
+        let mut mgr = DisplayManager { runtimes: Vec::new(), class_registered: false };
+        let d1 = fake_display(r"\\.\DISPLAY1", 0, 2560, 1440, true, "Primary");
+        mgr.sync_displays(vec![d1.clone()]);
+        assert_eq!(mgr.displays().len(), 1);
+
+        // Hot-plug / power on a second monitor after startup.
+        let d2 = fake_display(r"\\.\DISPLAY2", 2560, 1440, 2560, false, "Second");
+        mgr.sync_displays(vec![d1.clone(), d2.clone()]);
+        let names: Vec<_> = mgr.displays().into_iter().map(|d| d.device_name).collect();
+        assert_eq!(names, vec![r"\\.\DISPLAY1", r"\\.\DISPLAY2"]);
+        assert_eq!(mgr.displays()[1].friendly_name, "Second");
+
+        // Existing runtimes keep their state across geometry / name updates.
+        mgr.runtimes[0].gamma_percent = 42;
+        let mut moved = d1.clone();
+        moved.width = 1920;
+        moved.height = 1080;
+        moved.friendly_name = "Renamed".into();
+        mgr.sync_displays(vec![moved]);
+        assert_eq!(mgr.displays().len(), 1);
+        assert_eq!(mgr.runtimes[0].gamma_percent, 42);
+        assert_eq!(mgr.displays()[0].width, 1920);
+        assert_eq!(mgr.displays()[0].friendly_name, "Renamed");
+
+        // A transient empty enumeration must not wipe the current monitors.
+        mgr.sync_displays(Vec::new());
+        assert_eq!(mgr.displays().len(), 1);
+
+        // Re-attach: the monitor is re-added to the runtime list.
+        mgr.sync_displays(vec![d1, d2]);
+        assert_eq!(mgr.displays().len(), 2);
+        mgr.restore_all();
     }
 }
