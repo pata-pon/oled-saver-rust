@@ -51,18 +51,31 @@ All release artifacts are on the
 
 | File | Size | What it is |
 | --- | --- | --- |
-| `oled-saver-2.0.2-windows-x64-portable.zip` | ~1.32 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
-| `OledSaver-Setup-2.0.2.exe` | ~3.05 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
+| `oled-saver-2.0.3-windows-x64-portable.zip` | ~1.32 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
+| `OledSaver-Setup-2.0.3.exe` | ~3.05 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
 
 - **Requirements:** Windows 10/11 x64 (developed and tested on Windows 11).
 - **No admin rights** are needed at runtime. Settings live in
   `%APPDATA%\OledSaver\settings.json`; autostart is a normal `HKCU\...\Run`
   entry that the app manages itself.
+- **Settings carry over across updates:** everything is stored outside the
+  install directory (`%APPDATA%\OledSaver` for settings + panel-care history,
+  `%LOCALAPPDATA%\OledSaver` for logs/recovery), so installing a newer release
+  over an older one (or reinstalling) keeps your setup; upgrades never run the
+  data-removal path. The app also migrates older settings schemas (e.g.
+  v2.0.0 → v2.0.1 fullscreen-pause default) and rolls back to
+  `settings.json.bak` if the main file is ever damaged or missing.
+- **Uninstall choice:** uninstalling asks whether to delete your stored OLED
+  Saver settings, panel-care history, recovery data and logs. **No** is the
+  default (keep them for a future install); **Yes** removes both
+  `%APPDATA%\OledSaver` and `%LOCALAPPDATA%\OledSaver`. Silent uninstall keeps
+  the data unless `/REMOVESETTINGS=1` is passed. The per-user autostart entry
+  is always removed on uninstall, and a running OLED Saver is closed
+  gracefully by Setup during upgrades.
 - **Unsigned build:** the executables are not code-signed, so Windows Smart
   Screen / Smart App Control may warn on first launch. Use "Run anyway" or
   build from source.
-- **Uninstall:** use Apps & Features (or the Start Menu entry). Your settings
-  in `%APPDATA%\OledSaver` are kept.
+- **Uninstall:** use Apps & Features (or the Start Menu entry).
 
 ---
 
@@ -254,8 +267,9 @@ and places the logo to its right, centred on the text).
   **PresentMon** CLI ETW fallback (`tools/PresentMon.exe`, optional, bounded
   captures, auto-disabled after an empty capture, temp cleanup). Accepts
   `--hw-monitor` on the command line.
-- Settings persist to `%APPDATA%\OledSaver\settings.json`; autostart via
-  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+- Settings persist to `%APPDATA%\OledSaver\settings.json` (with a rolling
+  `settings.json.bak` backup and automatic schema migration across updates);
+  autostart via `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 
 ---
 
@@ -281,7 +295,7 @@ wall time; idle scenarios use fresh settings (`{"darkMode":true}`) over
 | | GPU dedicated memory | 51.8 MB | 51.6 MB |
 | | Working set / Private | 54–55 / 52.6 MB | 53.4 / 55.2 MB |
 | | Handles / Threads | 1194 / 36 | 1105 / 33 |
-| **Release binary** | Size | 2,151,424 bytes | 2,175,488 bytes (+1.1 %; the new multi-size icon grows from 25.6 KB to 46.9 KB) |
+| **Release binary** | Size | 2,151,424 bytes | 2,176,000 bytes (+1.1 %; the new multi-size icon grows from 25.6 KB to 46.9 KB) |
 
 What produced the improvement:
 
@@ -315,19 +329,19 @@ cargo build --release
 .\target\release\oled-saver.exe --hw-monitor
 ```
 
-**Tests:** 26 pass — 2 in `oled-app` (Quick Panel grid tiling for 1–20 monitors
-on 1440p/1080p work areas, card containment & overlap checks), 12 in
+**Tests:** 27 pass — 2 in `oled-app` (Quick Panel grid tiling for 1–20 monitors
+on 1440p/1080p work areas, card containment & overlap checks), 13 in
 `oled-core` (settings normalization, fullscreen-pause default + schema 1 → 2
-migration, dimming / schedule / sunset transitions, warm ramps, panel-care
-tracker/score, reminder timing, hotkey parsing, FPS accumulator/history) and
-12 in `oled-platform` (DDC/CI capabilities + safe VCP probe, ambient sample
-no-op, gamma dim/warm ramp, display enumeration, display runtime add /
-geometry-update / transient-empty sync, FPS PresentMon parsing, OBS
-SHA-1/base64 vectors, WebSocket config + log-state parsing, Steam VDF parsing
-+ exe matching).
+migration, settings backup recovery for corrupted/missing main file, dimming /
+schedule / sunset transitions, warm ramps, panel-care tracker/score, reminder
+timing, hotkey parsing, FPS accumulator/history) and 12 in `oled-platform`
+(DDC/CI capabilities + safe VCP probe, ambient sample no-op, gamma dim/warm
+ramp, display enumeration, display runtime add / geometry-update /
+transient-empty sync, FPS PresentMon parsing, OBS SHA-1/base64 vectors,
+WebSocket config + log-state parsing, Steam VDF parsing + exe matching).
 
 **Packaging** (`tools/package.ps1`): builds the portable zip in `dist/` and,
-when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.0.2.exe` from
+when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.0.3.exe` from
 `packaging/oled-saver.iss`. `tools/make-icon.ps1` regenerates the app icon.
 
 **Dimming verification:** a 31-check end-to-end matrix was run against the
@@ -346,6 +360,16 @@ both displays with the panel closed and reopening the panel showed both cards.
 Simulated 6- and 12-monitor runs tiled the panel to 1398×910 (2×3) and
 1916×1120 (3×4) with all controls inside their cards; the temporary test
 hooks were removed before the release build.
+
+**Upgrade / uninstall verification:** the installed 2.0.1 copy in
+`%LOCALAPPDATA%\Programs\OLED Saver` was upgraded in place to 2.0.2 and then
+to a running 2.0.3 (Setup closed the running app gracefully, restoring gamma),
+each time with an identical `settings.json` hash and a working 23 % / 76 %
+two-display setup; the uninstall entry tracked the new version and the
+autostart entry was rewritten to the installed exe. A temp install was
+uninstalled interactively: choosing **No** kept `%APPDATA%\OledSaver` and
+`%LOCALAPPDATA%\OledSaver`, choosing **Yes** removed both; silent uninstall
+kept the data by default and removed it with `/REMOVESETTINGS=1`.
 
 ---
 

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 pub const DEFAULT_CPU_COLOR: &str = "#00E5FF";
@@ -721,29 +721,48 @@ impl SettingsStore {
         self.dir.join("settings.json")
     }
 
+    pub fn backup_path(&self) -> PathBuf {
+        self.dir.join("settings.json.bak")
+    }
+
+    fn read_settings(path: &Path) -> Option<AppSettings> {
+        let text = fs::read_to_string(path).ok()?;
+        serde_json::from_str::<AppSettings>(&text).ok()
+    }
+
+    /// Loads the stored settings. Settings live in `%APPDATA%\OledSaver`, which
+    /// is independent of the install directory, so they survive reinstalls and
+    /// updates. Missing fields fall back to defaults and older schemas are
+    /// migrated in `normalize()`. If the main file is unreadable or corrupt the
+    /// last good backup (`settings.json.bak`, written on every save) is used.
     pub fn load(&self) -> (AppSettings, Option<String>) {
         let file = self.file_path();
+        let backup = self.backup_path();
         if !file.exists() {
+            // A missing main file with a backup present means the last save
+            // was interrupted (or the file was removed): recover the backup.
+            if let Some(mut settings) = Self::read_settings(&backup) {
+                settings.normalize();
+                return (settings, None);
+            }
             let mut settings = AppSettings::default();
             settings.normalize();
             return (settings, None);
         }
-        match fs::read_to_string(&file) {
-            Ok(text) => match serde_json::from_str::<AppSettings>(&text) {
-                Ok(mut settings) => {
+        match Self::read_settings(&file) {
+            Some(mut settings) => {
+                settings.normalize();
+                (settings, None)
+            }
+            None => {
+                // Main file corrupt/unreadable: recover from the last backup.
+                if let Some(mut settings) = Self::read_settings(&backup) {
                     settings.normalize();
-                    (settings, None)
+                    return (settings, None);
                 }
-                Err(err) => {
-                    let mut settings = AppSettings::default();
-                    settings.normalize();
-                    (settings, Some(format!("Could not read settings: {err}")))
-                }
-            },
-            Err(err) => {
                 let mut settings = AppSettings::default();
                 settings.normalize();
-                (settings, Some(format!("Could not read settings: {err}")))
+                (settings, Some("Could not read settings; defaults loaded".into()))
             }
         }
     }
@@ -753,7 +772,7 @@ impl SettingsStore {
         let mut normalized = settings.clone();
         normalized.normalize();
         let file = self.file_path();
-        let backup = self.dir.join("settings.json.bak");
+        let backup = self.backup_path();
         if file.exists() {
             let _ = fs::copy(&file, &backup);
         }
@@ -1232,6 +1251,53 @@ mod tests {
         let (repaired, warning) = store.load();
         assert!(warning.is_some());
         assert_eq!(repaired.hardware_monitor.cpu_color, "#00E5FF");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn settings_store_recovers_previous_settings_when_main_file_is_damaged_or_missing() {
+        let dir = std::env::temp_dir().join(format!(
+            "oled-rust-bak-test-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let store = SettingsStore::new(&dir);
+        let mut first = AppSettings::default();
+        first.hardware_monitor.cpu_color = "#112233".into();
+        first.displays.push(DisplaySettings {
+            id: r"\\.\DISPLAY1".into(),
+            name: "Panel A".into(),
+            enabled: true,
+            mode: "auto".into(),
+            extra_dim_percent: 42,
+        });
+        store.save(&first).unwrap();
+        // Second save rotates the first file into settings.json.bak.
+        let mut second = first.clone();
+        second.hardware_monitor.cpu_color = "#445566".into();
+        store.save(&second).unwrap();
+        assert!(store.backup_path().exists());
+
+        // Corrupt main file -> previous backup is restored without a warning.
+        fs::write(store.file_path(), "{broken").unwrap();
+        let (recovered, warning) = store.load();
+        assert!(warning.is_none());
+        assert_eq!(recovered.hardware_monitor.cpu_color, "#112233");
+        assert_eq!(recovered.displays[0].extra_dim_percent, 42);
+
+        // Interrupted save left no main file -> backup is still recovered.
+        fs::remove_file(store.file_path()).unwrap();
+        let (recovered2, warning2) = store.load();
+        assert!(warning2.is_none());
+        assert_eq!(recovered2.hardware_monitor.cpu_color, "#112233");
+        assert_eq!(recovered2.displays[0].name, "Panel A");
+
+        // Both files unusable -> defaults with warning.
+        fs::write(store.file_path(), "nope").unwrap();
+        fs::write(store.backup_path(), "also nope").unwrap();
+        let (defaults, warning3) = store.load();
+        assert!(warning3.is_some());
+        assert_eq!(defaults.hardware_monitor.cpu_color, "#00E5FF");
         let _ = fs::remove_dir_all(&dir);
     }
 
