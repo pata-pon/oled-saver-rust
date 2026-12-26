@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OLED Saver - logo concept 5: "Guard"
+  Original project artwork, created as a candidate mark pending user selection.
+  Motif: a geometric shield built from a square-topped block and a triangular
+  point. The cream upper field and yellow lower point frame one red pixel:
+  burn-in protection for the panel.
+  Palette: tile #356987 | shield top #F8F5ED | shield point #D59B3A | pixel #C74A3E
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="guard-title guard-desc">
+  <title id="guard-title">OLED Saver logo concept 5 - Guard</title>
+  <desc id="guard-desc">A Bauhaus shield on a blue rounded tile: a cream square-topped upper field, a yellow triangular point and a single red square pixel at the center.</desc>
+
+  <!-- Rounded tile -->
+  <rect width="512" height="512" rx="116" fill="#356987"/>
+
+  <!-- Shield silhouette -->
+  <path d="M128 100H384V280L256 418L128 280Z" fill="#F8F5ED"/>
+
+  <!-- Yellow triangular point -->
+  <path d="M128 280H384L256 418Z" fill="#D59B3A"/>
+
+  <!-- Protected pixel: red square in the cream field -->
+  <rect x="224" y="158" width="64" height="64" fill="#C74A3E"/>
+</svg>

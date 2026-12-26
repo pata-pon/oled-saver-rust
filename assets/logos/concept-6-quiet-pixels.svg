@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OLED Saver - logo concept 6: "Quiet Pixels"
+  Original project artwork, created as a candidate mark pending user selection.
+  Motif: a 3 x 3 matrix of square OLED pixels powering down along the diagonal,
+  from cream through yellow and red to a single dim blue pixel.
+  Palette: tile #1A1D22 | cream #E9E2D5 | yellow #D59B3A | red #C74A3E | blue #356987
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="quiet-pixels-title quiet-pixels-desc">
+  <title id="quiet-pixels-title">OLED Saver logo concept 6 - Quiet Pixels</title>
+  <desc id="quiet-pixels-desc">Nine square pixels in a three-by-three grid on a dark rounded tile, stepping down in colour from cream and yellow at the top left to red and a single subdued blue pixel at the bottom right.</desc>
+
+  <!-- Rounded tile -->
+  <rect width="512" height="512" rx="116" fill="#1A1D22"/>
+
+  <!-- 84 x 84 pixel grid, 28 unit gutters, 102 unit outer margins -->
+  <!-- Top row: cream, cream, yellow -->
+  <rect x="102" y="102" width="84" height="84" fill="#E9E2D5"/>
+  <rect x="214" y="102" width="84" height="84" fill="#E9E2D5"/>
+  <rect x="326" y="102" width="84" height="84" fill="#D59B3A"/>
+
+  <!-- Middle row: cream, yellow, red -->
+  <rect x="102" y="214" width="84" height="84" fill="#E9E2D5"/>
+  <rect x="214" y="214" width="84" height="84" fill="#D59B3A"/>
+  <rect x="326" y="214" width="84" height="84" fill="#C74A3E"/>
+
+  <!-- Bottom row: yellow, red, dim blue -->
+  <rect x="102" y="326" width="84" height="84" fill="#D59B3A"/>
+  <rect x="214" y="326" width="84" height="84" fill="#C74A3E"/>
+  <rect x="326" y="326" width="84" height="84" fill="#356987"/>
+</svg>

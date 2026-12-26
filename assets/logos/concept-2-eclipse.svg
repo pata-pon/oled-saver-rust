@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OLED Saver - logo concept 2: "Eclipse"
+  Original project artwork, created as a candidate mark pending user selection.
+  Motif: a yellow sun almost completely eclipsed by an ink disc, leaving a warm
+  crescent; the small red square is the one stubborn pixel still alight.
+  Palette: tile #EBE7DC | sun #D59B3A | eclipse / ink #24262A | accent #C74A3E
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="eclipse-title eclipse-desc">
+  <title id="eclipse-title">OLED Saver logo concept 2 - Eclipse</title>
+  <desc id="eclipse-desc">A Bauhaus solar eclipse on a warm light rounded tile: an ink disc slides across a yellow sun leaving a bold crescent, with a small red square inside the shadow.</desc>
+
+  <!-- Rounded tile -->
+  <rect width="512" height="512" rx="116" fill="#EBE7DC"/>
+
+  <!-- Sun -->
+  <circle cx="282" cy="270" r="158" fill="#D59B3A"/>
+
+  <!-- Eclipse disc, shifted up-left to uncover the lower-right crescent -->
+  <circle cx="222" cy="234" r="142" fill="#24262A"/>
+
+  <!-- Red square resting inside the shadow -->
+  <rect x="130" y="122" width="56" height="56" fill="#C74A3E"/>
+</svg>

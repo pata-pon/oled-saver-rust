@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OLED Saver - logo concept 1: "Low Dial"
+  Original project artwork, created as a candidate mark pending user selection.
+  Motif: a rotary brightness dial turned down to one lit quadrant, with a red
+  needle resting in the dimmed zone.
+  Palette: tile #1A1D22 | unlit dial #356987 | lit quadrant #D59B3A
+           needle #C74A3E | hub #E9E2D5
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="low-dial-title low-dial-desc">
+  <title id="low-dial-title">OLED Saver logo concept 1 - Low Dial</title>
+  <desc id="low-dial-desc">A Bauhaus brightness dial on a dark rounded tile: a blue disc with a yellow quarter wedge, a cream hub and a red needle pointing into the dimmed zone.</desc>
+
+  <!-- Rounded tile -->
+  <rect width="512" height="512" rx="116" fill="#1A1D22"/>
+
+  <!-- Dial face -->
+  <circle cx="256" cy="256" r="172" fill="#356987"/>
+
+  <!-- Lit quadrant: 25 percent brightness, 12 to 3 o'clock -->
+  <path d="M256 256V84A172 172 0 0 1 428 256Z" fill="#D59B3A"/>
+
+  <!-- Red needle, pointing down-right into the dimmed zone at 4:30 -->
+  <rect x="256" y="230" width="168" height="52" fill="#C74A3E" transform="rotate(45 256 256)"/>
+
+  <!-- Cream hub -->
+  <circle cx="256" cy="256" r="46" fill="#E9E2D5"/>
+</svg>

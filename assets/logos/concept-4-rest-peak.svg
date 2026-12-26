@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OLED Saver - logo concept 4: "Rest Peak"
+  Original project artwork, created as a candidate mark pending user selection.
+  Motif: a screen at rest. A cream sun slips behind a bold ink peak on a warm
+  yellow tile - the screensaver as a two-shape Bauhaus landscape.
+  Palette: tile #D59B3A | sun #F8F5ED | peak / ink #24262A
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="rest-peak-title rest-peak-desc">
+  <title id="rest-peak-title">OLED Saver logo concept 4 - Rest Peak</title>
+  <desc id="rest-peak-desc">A cream sun partly hidden behind a dark geometric mountain peak on a warm yellow rounded tile, evoking a screensaver landscape and the day winding down.</desc>
+
+  <!-- Rounded tile -->
+  <rect width="512" height="512" rx="116" fill="#D59B3A"/>
+
+  <!-- Cream sun -->
+  <circle cx="256" cy="220" r="136" fill="#F8F5ED"/>
+
+  <!-- Ink peak in front of the sun -->
+  <path d="M64 432L292 128L448 432Z" fill="#24262A"/>
+</svg>

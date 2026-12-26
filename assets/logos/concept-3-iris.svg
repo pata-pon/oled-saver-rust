@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OLED Saver - logo concept 3: "Iris"
+  Original project artwork, created as a candidate mark pending user selection.
+  Motif: a calm geometric eye watching the display. Two radius-256 arcs form
+  the cream lens; a yellow iris, ink pupil and single red square glint sit
+  inside it on a blue circular badge.
+  Palette: badge #356987 | lens #F8F5ED | iris #D59B3A | pupil #24262A | glint #C74A3E
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="iris-title iris-desc">
+  <title id="iris-title">OLED Saver logo concept 3 - Iris</title>
+  <desc id="iris-desc">A geometric eye on a blue circular badge: a cream lens made from two circular arcs, a yellow iris, a dark round pupil and a small red square glint.</desc>
+
+  <!-- Circular badge -->
+  <circle cx="256" cy="256" r="256" fill="#356987"/>
+
+  <!-- Cream lens: two circular arcs of radius 256 -->
+  <path d="M64 256A256 256 0 0 1 448 256A256 256 0 0 1 64 256Z" fill="#F8F5ED"/>
+
+  <!-- Iris and pupil -->
+  <circle cx="256" cy="256" r="80" fill="#D59B3A"/>
+  <circle cx="256" cy="256" r="38" fill="#24262A"/>
+
+  <!-- Red square glint on the upper-left of the iris -->
+  <rect x="216" y="196" width="28" height="28" fill="#C74A3E"/>
+</svg>
