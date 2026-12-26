@@ -53,8 +53,8 @@ All release artifacts are on the
 
 | File | Size | What it is |
 | --- | --- | --- |
-| `oled-saver-2.1.1-windows-x64-portable.zip` | ~1.33 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
-| `OledSaver-Setup-2.1.1.exe` | ~3.06 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
+| `oled-saver-2.1.2-windows-x64-portable.zip` | ~1.35 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
+| `OledSaver-Setup-2.1.2.exe` | ~3.06 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
 
 - **Requirements:** Windows 10/11 x64 (developed and tested on Windows 11).
 - **No admin rights** are needed at runtime. Settings live in
@@ -103,6 +103,14 @@ All release artifacts are on the
   left for red / yellow / blue actions in both themes. (The light-theme corner
   triangles/flags that used to sit on accent buttons were removed so light and
   dark buttons match.)
+- **App icon / exe resource:** `crates/oled-app/build.rs` compiles
+  `assets/OledSaverPixIcon.ico` (plus version info) with the Windows SDK
+  `rc.exe` and links it into `oled-saver.exe` as a Win32 icon/version resource.
+  That makes Windows 11 taskbar buttons, hover thumbnails, Alt-Tab, Explorer
+  and Start Menu shortcuts show the Bauhaus icon; at runtime the same ICO
+  supplies the tray icon (32 px) and the window classes' big/small icons
+  (32/16 px, used for title bars and preview headers). If `rc.exe` is missing
+  during a build the app still builds and runs using the runtime icons only.
 - **Artwork:** original Bauhaus composition — rounded cards, 4-colour top
   strip with a slow sliding notch, geometric logo clusters (red square, blue
   square, yellow quarter-disc, cream dot), dot grids, flat colour accents,
@@ -335,7 +343,7 @@ wall time; idle scenarios use fresh settings (`{"darkMode":true}`) over
 | | GPU dedicated memory | 51.8 MB | 51.6 MB |
 | | Working set / Private | 54–55 / 52.6 MB | 53.4 / 55.2 MB |
 | | Handles / Threads | 1194 / 36 | 1105 / 33 |
-| **Release binary** | Size | 2,151,424 bytes | 2,200,576 bytes (+2.3 %; new multi-size icon + WinHTTP update checker) |
+| **Release binary** | Size | 2,151,424 bytes | 2,249,728 bytes (+4.6 %; new multi-size icon + embedded exe icon/version resource + WinHTTP update checker) |
 
 What produced the improvement:
 
@@ -383,8 +391,10 @@ parsing + exe matching, update version parsing/comparison, GitHub release JSON
 parsing, stored-update detection).
 
 **Packaging** (`tools/package.ps1`): builds the portable zip in `dist/` and,
-when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.1.1.exe` from
-`packaging/oled-saver.iss`. `tools/make-icon.ps1` regenerates the app icon.
+when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.1.2.exe` from
+`packaging/oled-saver.iss`. `tools/make-icon.ps1` regenerates the app icon;
+`crates/oled-app/build.rs` embeds it into the exe resource (requires the
+Windows SDK `rc.exe`, which ships with the MSVC toolchain).
 
 **Dimming verification:** a 31-check end-to-end matrix was run against the
 release binary (two displays, fullscreen foreground app, gamma + overlay
@@ -443,6 +453,7 @@ kept the data by default and removed it with `/REMOVESETTINGS=1`.
 | `crates/oled-platform/src/startup.rs` | HKCU Run autostart |
 | `crates/oled-platform/src/update.rs` | Weekly GitHub release check over WinHTTP, version comparison, release JSON parsing |
 | `crates/oled-platform/src/lib.rs` | `LiveSnapshot` shared between worker and UI |
+| `crates/oled-app/build.rs` | Embeds the app icon + version info into `oled-saver.exe` as a Win32 resource via Windows SDK `rc.exe` |
 | `crates/oled-app/src/main.rs` | Tray, message loop, worker thread, hotkeys, display/dimming orchestration |
 | `crates/oled-app/src/form.rs` | Reusable GDI+ Bauhaus form toolkit (palette, cards, inputs, checkboxes, dropdowns, lists, buttons, chrome) |
 | `crates/oled-app/src/settings_ui.rs` | Custom Settings dialog (hardware-monitor appearance, icon selection, weekly update check toggle/button) |

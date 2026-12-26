@@ -244,49 +244,56 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
-fn load_app_icon() -> Hicon {
+unsafe fn icon_from_ico(size: u32) -> Option<Hicon> {
     const ICO: &[u8] = include_bytes!("../../../assets/OledSaverPixIcon.ico");
-    unsafe {
-        if ICO.len() >= 6 {
-            let count = u16::from_le_bytes([ICO[4], ICO[5]]) as usize;
-            let mut best: Option<(u32, usize, usize)> = None;
-            for i in 0..count {
-                let off = 6 + i * 16;
-                if off + 16 > ICO.len() {
+    if ICO.len() >= 6 {
+        let count = u16::from_le_bytes([ICO[4], ICO[5]]) as usize;
+        let mut best: Option<(u32, usize, usize)> = None;
+        for i in 0..count {
+            let off = 6 + i * 16;
+            if off + 16 > ICO.len() {
+                break;
+            }
+            let w = ICO[off] as u32;
+            let h = ICO[off + 1] as u32;
+            let bytes = u32::from_le_bytes([ICO[off + 8], ICO[off + 9], ICO[off + 10], ICO[off + 11]]) as usize;
+            let data_off = u32::from_le_bytes([ICO[off + 12], ICO[off + 13], ICO[off + 14], ICO[off + 15]]) as usize;
+            if data_off + bytes <= ICO.len() && (w == size || w == 0) && (h == size || h == 0) {
+                best = Some((w, data_off, bytes));
+                if w == size {
                     break;
                 }
-                let w = ICO[off] as u32;
-                let h = ICO[off + 1] as u32;
-                let size = u32::from_le_bytes([ICO[off + 8], ICO[off + 9], ICO[off + 10], ICO[off + 11]]) as usize;
-                let data_off = u32::from_le_bytes([ICO[off + 12], ICO[off + 13], ICO[off + 14], ICO[off + 15]]) as usize;
-                if data_off + size <= ICO.len() && (w == 32 || w == 0) && (h == 32 || h == 0) {
-                    best = Some((w, data_off, size));
-                    if w == 32 {
-                        break;
-                    }
-                }
-            }
-            if let Some((_, off, size)) = best {
-                let icon = CreateIconFromResourceEx(
-                    ICO[off..].as_ptr(),
-                    size as u32,
-                    1,
-                    0x0003_0000,
-                    32,
-                    32,
-                    0,
-                );
-                if icon != 0 {
-                    return icon;
-                }
             }
         }
-        let fallback = LoadIconW(0, IDI_APPLICATION as *const u16);
-        if fallback != 0 {
-            return fallback;
+        if let Some((_, off, bytes)) = best {
+            let icon = CreateIconFromResourceEx(
+                ICO[off..].as_ptr(),
+                bytes as u32,
+                1,
+                0x0003_0000,
+                size as i32,
+                size as i32,
+                0,
+            );
+            if icon != 0 {
+                return Some(icon);
+            }
         }
     }
-    0
+    None
+}
+
+fn load_app_icon() -> Hicon {
+    unsafe {
+        icon_from_ico(32).unwrap_or_else(|| {
+            let fallback = LoadIconW(0, IDI_APPLICATION as *const u16);
+            if fallback != 0 {
+                fallback
+            } else {
+                0
+            }
+        })
+    }
 }
 
 #[repr(C)]
@@ -327,6 +334,8 @@ struct AppState {
     tray_hwnd: Hwnd,
     tray_icon: Hicon,
     tray_custom_icon: bool,
+    icon_small: Hicon,
+    icon_small_custom: bool,
     keyboard_hook: isize,
     overlays: Vec<OverlayWin>,
     monitor_enabled: bool,
@@ -1485,6 +1494,7 @@ fn main() {
             return;
         }
         let app_icon = load_app_icon();
+        let app_icon_small = icon_from_ico(16).unwrap_or(app_icon);
         let tray_class_name = wide("OledSaverRustTray");
         let overlay_class_name = wide("OledSaverRustOverlay");
         let cursor = LoadCursorW(0, IDC_ARROW as *const u16);
@@ -1500,7 +1510,7 @@ fn main() {
             hbr_background: 0,
             lpsz_menu_name: ptr::null(),
             lpsz_class_name: tray_class_name.as_ptr(),
-            h_icon_sm: 0,
+            h_icon_sm: app_icon_small,
         };
         let overlay_class = WndClassExW {
             lpfn_wnd_proc: overlay_wnd_proc as *const () as usize,
@@ -1600,6 +1610,8 @@ fn main() {
             tray_hwnd,
             tray_icon: app_icon,
             tray_custom_icon: custom_icon,
+            icon_small: app_icon_small,
+            icon_small_custom: app_icon_small != app_icon && app_icon_small != 0,
             keyboard_hook,
             overlays: Vec::new(),
             monitor_enabled: false,
@@ -1690,6 +1702,9 @@ fn main() {
                 tray_remove(state);
                 if state.tray_custom_icon && state.tray_icon != 0 {
                     DestroyIcon(state.tray_icon);
+                }
+                if state.icon_small_custom && state.icon_small != 0 {
+                    DestroyIcon(state.icon_small);
                 }
                 if let Some(worker) = state.worker.take() {
                     let _ = worker.join();
