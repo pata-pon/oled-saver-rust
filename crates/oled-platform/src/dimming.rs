@@ -196,6 +196,9 @@ pub struct DisplayRuntime {
 pub struct DimModifiers {
     pub paused: bool,
     pub fullscreen_pause: bool,
+    /// Device name of the display that hosts the foreground fullscreen window.
+    /// Only that display pauses for fullscreen; other displays keep dimming.
+    pub fullscreen_pause_display: Option<String>,
     pub capture_pause: bool,
     pub idle_active: bool,
     pub schedule_level: Option<u8>,
@@ -291,6 +294,12 @@ impl DisplayManager {
             let profile_suspend = modifiers.profile_suspend && profile_applies;
             let profile_blackout = modifiers.profile_blackout && profile_applies;
             let profile_force = if profile_applies { modifiers.profile_force_level } else { None };
+            let fullscreen_pause = modifiers.fullscreen_pause
+                && modifiers
+                    .fullscreen_pause_display
+                    .as_ref()
+                    .map(|id| id.eq_ignore_ascii_case(&rt.info.device_name))
+                    .unwrap_or(true);
             if profile_blackout {
                 restore_hardware(rt);
                 if !apply_blackout(rt, &mut self.class_registered) {
@@ -298,7 +307,7 @@ impl DisplayManager {
                 }
                 continue;
             }
-            if ds.mode == "off" || !ds.enabled || modifiers.paused || modifiers.fullscreen_pause || modifiers.capture_pause || profile_suspend {
+            if ds.mode == "off" || !ds.enabled || modifiers.paused || fullscreen_pause || modifiers.capture_pause || profile_suspend {
                 restore_runtime(rt);
                 continue;
             }
@@ -421,6 +430,10 @@ fn apply_gamma_runtime(rt: &mut DisplayRuntime, percent: u8, warmth_k: Option<u3
         rt.gamma_warmth_k = warmth_marker;
         true
     } else {
+        // Some drivers reject very dark gamma ramps. Roll back any previously
+        // applied gamma ramp so the overlay fallback does not compound with
+        // the stale gamma dim (which would make the screen darker than asked).
+        restore_gamma_ramp(rt);
         false
     }
 }

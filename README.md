@@ -43,8 +43,8 @@ All release artifacts are on the
 
 | File | Size | What it is |
 | --- | --- | --- |
-| `oled-saver-2.0.0-windows-x64-portable.zip` | ~1.31 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
-| `OledSaver-Setup-2.0.0.exe` | ~3.05 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
+| `oled-saver-2.0.1-windows-x64-portable.zip` | ~1.31 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
+| `OledSaver-Setup-2.0.1.exe` | ~3.05 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
 
 - **Requirements:** Windows 10/11 x64 (developed and tested on Windows 11).
 - **No admin rights** are needed at runtime. Settings live in
@@ -178,9 +178,17 @@ and places the logo to its right, centred on the text).
   with latitude/longitude/UTC offset), transition minutes, level % and optional
   warm colour (1500–6500 K). If the driver rejects combined dim+warm ramps the
   engine falls back to warm-only gamma + dim overlay.
-- **Idle dim**, **fullscreen pause**, **capture-aware pause** (OBS, Camtasia,
-  Snipping Tool, Zoom, Teams, Discord, ScreenSketch, ScreenRec, Bandicam,
-  Fraps; configurable).
+- **Idle dim**, **fullscreen pause** (opt-in, **off by default**; pauses only the
+  display that shows the fullscreen window, so other displays stay dimmed),
+  **capture-aware pause** (OBS, Camtasia, Snipping Tool, Zoom, Teams, Discord,
+  ScreenSketch, ScreenRec, Bandicam, Fraps; configurable).
+  Extra dimming stays applied after the Quick Panel is closed and while
+  fullscreen apps (games/videos/browsers) are in the foreground. Settings from
+  v2.0.0 are migrated automatically (schema 1 → 2) so the old default
+  fullscreen-pause no longer silently switches dimming off.
+  When a display driver rejects very dark gamma ramps, the failed ramp is
+  rolled back and the dim level falls back to a translucent overlay without
+  compounding with stale gamma dimming.
 - **Ambient light:** optional Windows ACPI sensor (`root\WMI`,
   `MSAcpi_LightSensor`), sensitivity 0.25–4.0; silently no-ops if absent.
 - **Process profiles:** Default / Suspend dimming / Force level / Blackout per
@@ -238,7 +246,7 @@ wall time; idle scenarios use fresh settings (`{"darkMode":true}`) over
 | | GPU dedicated memory | 51.8 MB | 51.6 MB |
 | | Working set / Private | 54–55 / 52.6 MB | 53.4 / 55.2 MB |
 | | Handles / Threads | 1194 / 36 | 1105 / 33 |
-| **Release binary** | Size | 2,151,424 bytes | 2,170,880 bytes (+0.9 %; the new multi-size icon grows from 25.6 KB to 46.9 KB) |
+| **Release binary** | Size | 2,151,424 bytes | 2,171,392 bytes (+0.9 %; the new multi-size icon grows from 25.6 KB to 46.9 KB) |
 
 What produced the improvement:
 
@@ -272,16 +280,25 @@ cargo build --release
 .\target\release\oled-saver.exe --hw-monitor
 ```
 
-**Tests:** 22 pass — 11 in `oled-core` (settings normalization, dimming /
-schedule / sunset transitions, warm ramps, panel-care tracker/score, reminder
-timing, hotkey parsing, FPS accumulator/history) and 11 in `oled-platform`
+**Tests:** 23 pass — 12 in `oled-core` (settings normalization, fullscreen-pause
+default + schema 1 → 2 migration, dimming / schedule / sunset transitions, warm
+ramps, panel-care tracker/score, reminder timing, hotkey parsing, FPS
+accumulator/history) and 11 in `oled-platform`
 (DDC/CI capabilities + safe VCP probe, ambient sample no-op, gamma dim/warm
 ramp, display enumeration, FPS PresentMon parsing, OBS SHA-1/base64 vectors,
 WebSocket config + log-state parsing, Steam VDF parsing + exe matching).
 
 **Packaging** (`tools/package.ps1`): builds the portable zip in `dist/` and,
-when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.0.0.exe` from
+when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.0.1.exe` from
 `packaging/oled-saver.iss`. `tools/make-icon.ps1` regenerates the app icon.
+
+**Dimming verification:** a 31-check end-to-end matrix was run against the
+release binary (two displays, fullscreen foreground app, gamma + overlay
+drivers): preset 0/25/50/75 % with the Quick Panel open and closed, deep-dim
+gamma rejection → overlay fallback with gamma rollback, opt-in per-display
+fullscreen pause (fullscreen on DISPLAY1 vs DISPLAY2, and window no longer
+fullscreen), explicit Pause/Resume, graceful exit restore, forced-kill
+recovery on next launch, overlay-mode displays, and schema 1 → 2 migration.
 
 ---
 

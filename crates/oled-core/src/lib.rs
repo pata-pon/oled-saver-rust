@@ -121,6 +121,8 @@ impl Default for DisplaySettings {
     }
 }
 
+pub const CURRENT_SCHEMA_VERSION: u32 = 2;
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AppSettings {
@@ -146,13 +148,13 @@ pub struct AppSettings {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
-            schema_version: 1,
+            schema_version: CURRENT_SCHEMA_VERSION,
             start_with_windows: false,
             start_with_windows_prompted: true,
             dark_mode: true,
             idle_dim: IdleDimSettings::default(),
             schedule: ScheduleSettings::default(),
-            fullscreen_dim_pause_enabled: true,
+            fullscreen_dim_pause_enabled: false,
             break_reminders: BreakReminderSettings::default(),
             capture_aware_pause: CaptureAwarePauseSettings::default(),
             ambient_light: AmbientLightSettings::default(),
@@ -169,7 +171,14 @@ impl Default for AppSettings {
 
 impl AppSettings {
     pub fn normalize(&mut self) {
-        self.schema_version = 1;
+        // v1 shipped with fullscreen pause enabled by default, which made extra
+        // dimming vanish whenever a fullscreen window (e.g. a browser video)
+        // had focus. v2 makes it opt-in and pauses only the display that
+        // actually shows the fullscreen window.
+        if self.schema_version < 2 {
+            self.fullscreen_dim_pause_enabled = false;
+        }
+        self.schema_version = CURRENT_SCHEMA_VERSION;
         self.hardware_monitor.normalize();
         self.screensaver.idle_minutes = self.screensaver.idle_minutes.clamp(1, 240);
         self.idle_dim.idle_minutes = self.idle_dim.idle_minutes.clamp(1, 240);
@@ -1179,6 +1188,28 @@ mod tests {
         assert_eq!(hw.memory_icon, DEFAULT_MEMORY_ICON);
         assert_eq!(hw.layout, "circle");
         assert_eq!(hw.max_floating_objects, 32);
+    }
+
+    #[test]
+    fn fullscreen_pause_defaults_off_and_v1_settings_migrate() {
+        let fresh = AppSettings::default();
+        assert!(!fresh.fullscreen_dim_pause_enabled);
+        assert_eq!(fresh.schema_version, CURRENT_SCHEMA_VERSION);
+
+        // Legacy file written by v2.0.0 (schema 1, fullscreen pause default on).
+        let mut legacy: AppSettings =
+            serde_json::from_str(r#"{"schemaVersion":1,"fullscreenDimPauseEnabled":true}"#).unwrap();
+        assert!(legacy.fullscreen_dim_pause_enabled);
+        legacy.normalize();
+        assert!(!legacy.fullscreen_dim_pause_enabled);
+        assert_eq!(legacy.schema_version, CURRENT_SCHEMA_VERSION);
+
+        // Once migrated, an explicit opt-in is preserved across reloads.
+        let mut opted_in: AppSettings =
+            serde_json::from_str(r#"{"schemaVersion":2,"fullscreenDimPauseEnabled":true}"#).unwrap();
+        opted_in.normalize();
+        assert!(opted_in.fullscreen_dim_pause_enabled);
+        assert_eq!(opted_in.schema_version, CURRENT_SCHEMA_VERSION);
     }
 
     #[test]

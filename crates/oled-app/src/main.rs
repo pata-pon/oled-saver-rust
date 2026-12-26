@@ -910,10 +910,19 @@ unsafe fn apply_dimming(state: &mut AppState, snapshot: &LiveSnapshot) {
     } else {
         None
     };
+    // Fullscreen pause is opt-in. When enabled it only pauses the display that
+    // actually shows the foreground fullscreen window, so dimming on other
+    // displays is never dropped.
     let fullscreen_pause = state.settings.fullscreen_dim_pause_enabled && snapshot.game.foreground_fullscreen;
+    let fullscreen_pause_display = if fullscreen_pause {
+        foreground_display_for(&state.dim_manager, snapshot)
+    } else {
+        None
+    };
     state.dim_manager.apply(&state.settings, DimModifiers {
         paused: state.paused,
         fullscreen_pause,
+        fullscreen_pause_display,
         capture_pause,
         idle_active,
         schedule_level,
@@ -1414,14 +1423,23 @@ fn main() {
             DispatchMessageW(&msg);
         }
         // Cleanup.
+        let mut ui_windows: Vec<Hwnd> = Vec::new();
         APP.with(|cell| {
             if let Some(state) = cell.borrow_mut().as_mut() {
                 KillTimer(state.tray_hwnd, TIMER_RENDER);
                 KillTimer(state.tray_hwnd, TIMER_MONITOR);
                 for id in 1..=4 { UnregisterHotKey(state.tray_hwnd, id); }
-                if state.panel_hwnd != 0 { DestroyWindow(state.panel_hwnd); state.panel_hwnd = 0; }
-                if state.settings_hwnd != 0 { DestroyWindow(state.settings_hwnd); state.settings_hwnd = 0; }
-                if state.automation_hwnd != 0 { DestroyWindow(state.automation_hwnd); state.automation_hwnd = 0; }
+                // Defer destroying the custom UI windows until after this APP
+                // borrow is released: their WM_DESTROY handlers re-enter APP to
+                // clear the stored handle, which would panic on the active
+                // RefCell borrow (and with panic = "abort" skip the dimming
+                // restoration below).
+                for hwnd in [state.panel_hwnd, state.settings_hwnd, state.automation_hwnd] {
+                    if hwnd != 0 { ui_windows.push(hwnd); }
+                }
+                state.panel_hwnd = 0;
+                state.settings_hwnd = 0;
+                state.automation_hwnd = 0;
                 state.panel_care.save();
                 state.care.stop();
                 display_tools::close_inspection();
@@ -1447,6 +1465,9 @@ fn main() {
                 }
             }
         });
+        for hwnd in ui_windows {
+            let _ = DestroyWindow(hwnd);
+        }
         DestroyWindow(tray_hwnd);
         CloseHandle(mutex);
         CoUninitialize();
