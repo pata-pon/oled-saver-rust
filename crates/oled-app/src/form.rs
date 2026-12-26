@@ -396,18 +396,6 @@ unsafe fn fill_pie(g: *mut GpGraphics, cx: f32, cy: f32, r: f32, start: f32, swe
     }
 }
 
-unsafe fn fill_tri(g: *mut GpGraphics, a: (f32, f32), b: (f32, f32), c: (f32, f32), color: u32, alpha: u8) {
-    let brush = solid(g, color, alpha);
-    if !brush.is_null() {
-        let pts = [
-            PointF { X: a.0, Y: a.1 },
-            PointF { X: b.0, Y: b.1 },
-            PointF { X: c.0, Y: c.1 },
-        ];
-        let _ = GdipFillPolygon(g, brush as *mut GpBrush, pts.as_ptr(), 3, FillModeAlternate);
-    }
-}
-
 unsafe fn draw_text(
     g: *mut GpGraphics,
     ctx: &mut GpCtx,
@@ -1502,12 +1490,13 @@ unsafe fn draw_button(
     fill_round(g, r.X, r.Y, r.Width, r.Height, 8.0, fill_c, 255);
     stroke_round(g, r.X, r.Y, r.Width, r.Height, 8.0, border_c, 1.0, 255);
     if accent_color != 0 {
-        if dark {
-            fill_round(g, r.X + 2.5, r.Y + 6.0, 4.0, r.Height - 12.0, 2.0, accent_color, 255);
+        // Rounded left accent bar in both themes (no corner triangle in light).
+        let (iy, ih) = if dark {
+            (6.0, r.Height - 12.0)
         } else {
-            fill_round(g, r.X + 2.5, r.Y + 5.0, 4.0, r.Height - 10.0, 2.0, accent_color, 255);
-            fill_tri(g, (r.X + 1.0, r.Y + r.Height - 1.0), (r.X + 1.0, r.Y + r.Height - 10.0), (r.X + 10.0, r.Y + r.Height - 1.0), accent_color, 255);
-        }
+            (5.0, r.Height - 10.0)
+        };
+        fill_round(g, r.X + 2.5, r.Y + iy, 4.0, ih, 2.0, accent_color, 255);
     }
     let left_pad = if accent_color != 0 { 14.0 } else { 10.0 };
     let (tx, tw) = if align == 1 {

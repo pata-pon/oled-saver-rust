@@ -53,8 +53,8 @@ All release artifacts are on the
 
 | File | Size | What it is |
 | --- | --- | --- |
-| `oled-saver-2.1.0-windows-x64-portable.zip` | ~1.33 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
-| `OledSaver-Setup-2.1.0.exe` | ~3.06 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
+| `oled-saver-2.1.1-windows-x64-portable.zip` | ~1.33 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
+| `OledSaver-Setup-2.1.1.exe` | ~3.06 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
 
 - **Requirements:** Windows 10/11 x64 (developed and tested on Windows 11).
 - **No admin rights** are needed at runtime. Settings live in
@@ -98,6 +98,11 @@ All release artifacts are on the
   by Settings, Automation, Quick Panel, the tray menu, OSD, Identify/Inspect
   and the Bauhaus hardware-monitor overlay. The HW overlay always uses the dark
   palette content on pure `#000000` so it stays readable in both themes.
+- **Buttons:** rounded flat-fill buttons; primary buttons are filled red in the
+  dark theme, outline buttons use a coloured rounded vertical accent bar on the
+  left for red / yellow / blue actions in both themes. (The light-theme corner
+  triangles/flags that used to sit on accent buttons were removed so light and
+  dark buttons match.)
 - **Artwork:** original Bauhaus composition — rounded cards, 4-colour top
   strip with a slow sliding notch, geometric logo clusters (red square, blue
   square, yellow quarter-disc, cream dot), dot grids, flat colour accents,
@@ -378,7 +383,7 @@ parsing + exe matching, update version parsing/comparison, GitHub release JSON
 parsing, stored-update detection).
 
 **Packaging** (`tools/package.ps1`): builds the portable zip in `dist/` and,
-when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.1.0.exe` from
+when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.1.1.exe` from
 `packaging/oled-saver.iss`. `tools/make-icon.ps1` regenerates the app icon.
 
 **Dimming verification:** a 31-check end-to-end matrix was run against the

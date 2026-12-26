@@ -3,7 +3,7 @@
 ; Compile with: ISCC.exe packaging\oled-saver.iss
 
 #define MyAppName "OLED Saver"
-#define MyAppVersion "2.1.0"
+#define MyAppVersion "2.1.1"
 #define MyAppPublisher "OLED Saver contributors"
 #define MyAppURL "https://github.com/pata-pon/oled-saver-rust"
 #define MyAppExeName "oled-saver.exe"
