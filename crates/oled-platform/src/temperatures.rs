@@ -5,15 +5,17 @@
 //!   (`atiadlxx.dll`, dynamically loaded), NVIDIA GPUs through NVML
 //!   (`nvml.dll`). Both are vendor DLLs already present with the graphics
 //!   driver; when neither is available the overlay shows `--`.
-//! - **CPU:** read from `root\LibreHardwareMonitor` or
-//!   `root\OpenHardwareMonitor` WMI when one of those tools is running (they
-//!   expose per-core temperatures), otherwise from the ACPI thermal zone
-//!   (`MSAcpi_ThermalZoneTemperature`). Many desktop boards expose no ACPI
-//!   thermal zone, in which case CPU temperature shows `--` while the GPU
-//!   temperature still works natively.
+//! - **CPU:** read from the AMD Radeon Software CPU Metrics Server's shared
+//!   memory on Ryzen systems (the `CPUMetricsServer.exe` helper that ships with
+//!   Adrenalin; no admin rights needed), or from `root\LibreHardwareMonitor` /
+//!   `root\OpenHardwareMonitor` WMI while one of those tools is running, or
+//!   from the ACPI thermal zone (`MSAcpi_ThermalZoneTemperature`). Many desktop
+//!   boards expose no ACPI thermal zone; when none of those sources is
+//!   available CPU temperature shows `--` while the GPU temperature still works.
 //!
-//! GPU temperature is sampled every call (cheap); CPU/WMI is sampled at most
-//! every 3 seconds and failed sources are only re-probed once a minute.
+//! GPU temperature is sampled every call (cheap); CPU sampling (AMD shared
+//! memory or WMI/ACPI) runs on a background thread about every 4 seconds and
+//! failed sources are only re-probed once a minute.
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -132,6 +134,21 @@ extern "system" {
     fn GetProcAddress(module: isize, name: *const u8) -> *const c_void;
     fn GetProcessHeap() -> isize;
     fn HeapAlloc(heap: isize, flags: u32, bytes: usize) -> *mut c_void;
+    fn OpenFileMappingW(access: u32, inherit: i32, name: *const u16) -> isize;
+    fn MapViewOfFile(
+        handle: isize,
+        access: u32,
+        offset_high: u32,
+        offset_low: u32,
+        bytes: usize,
+    ) -> *const c_void;
+    fn UnmapViewOfFile(view: *const c_void) -> i32;
+    fn CloseHandle(handle: isize) -> i32;
+    fn OpenMutexW(access: u32, inherit: i32, name: *const u16) -> isize;
+    fn OpenEventW(access: u32, inherit: i32, name: *const u16) -> isize;
+    fn ReleaseMutex(mutex: isize) -> i32;
+    fn SetEvent(event: isize) -> i32;
+    fn WaitForSingleObject(handle: isize, milliseconds: u32) -> u32;
 }
 
 fn wide(s: &str) -> Vec<u16> {
@@ -374,6 +391,167 @@ impl NvmlSession {
 }
 
 // ---------------------------------------------------------------------------
+// AMD Radeon Software CPU Metrics Server (shared memory, CPU)
+// ---------------------------------------------------------------------------
+
+mod amd_metrics {
+    use super::{
+        plausible, wide, CloseHandle, MapViewOfFile, OpenEventW, OpenFileMappingW, OpenMutexW,
+        ReleaseMutex, SetEvent, UnmapViewOfFile, WaitForSingleObject,
+    };
+    use std::ffi::c_void;
+    use std::time::{Duration, Instant};
+
+    /// Base name of the shared memory, mutex and event created by
+    /// `CPUMetricsServer.exe` (Radeon Software / Adrenalin, installed with the
+    /// AMD graphics driver; on Ryzen systems the Ryzen Master SDK task starts
+    /// it). The server is a normal user-session process; its objects are
+    /// accessible to standard users.
+    const SHARED_MEMORY_NAME: &str = "954b280e-5529-4492-bab2-bb7a502552f8";
+    const CAPTURE_FLAG_OFFSET: usize = 0x000;
+    const SAMPLE_COUNTER_OFFSET: usize = 0x1C0;
+    const TEMPERATURE_OFFSET: usize = 0x1E4;
+
+    const FILE_MAP_WRITE: u32 = 0x0002;
+    const FILE_MAP_READ: u32 = 0x0004;
+    const MUTEX_ALL_ACCESS: u32 = 0x001F0001;
+    const EVENT_ALL_ACCESS: u32 = 0x001F0003;
+    const WAIT_OBJECT_0: u32 = 0;
+    const WAIT_ABANDONED: u32 = 0x80;
+    const SAMPLE_TIMEOUT: Duration = Duration::from_millis(1200);
+
+    struct OwnedHandle(isize);
+    impl Drop for OwnedHandle {
+        fn drop(&mut self) {
+            unsafe {
+                CloseHandle(self.0);
+            }
+        }
+    }
+
+    struct MappedView(*const c_void);
+    impl Drop for MappedView {
+        fn drop(&mut self) {
+            unsafe {
+                UnmapViewOfFile(self.0);
+            }
+        }
+    }
+
+    fn lock(mutex: isize, timeout_ms: u32) -> bool {
+        let result = unsafe { WaitForSingleObject(mutex, timeout_ms) };
+        result == WAIT_OBJECT_0 || result == WAIT_ABANDONED
+    }
+
+    /// Decodes the CPU temperature field (degrees Celsius, `f32`) from a
+    /// snapshot of the metrics server's shared memory.
+    #[cfg(test)]
+    pub(super) fn extract_temperature(view: &[u8]) -> Option<f32> {
+        if view.len() < TEMPERATURE_OFFSET + 4 {
+            return None;
+        }
+        let raw = f32::from_le_bytes(
+            view[TEMPERATURE_OFFSET..TEMPERATURE_OFFSET + 4].try_into().ok()?,
+        );
+        plausible(raw)
+    }
+
+    /// The server only refreshes the dynamic metrics when a client raises the
+    /// capture flag and signals the `_event` event. It then acquires the
+    /// `_mutex`, samples the CPU and bumps the counter at `0x1C0`, releases the
+    /// mutex and resets the event. We temporarily raise the flag, signal the
+    /// event and wait for the counter to change; the previous flag value is
+    /// restored afterwards.
+    unsafe fn sample(view: *const c_void, mutex: isize, event: isize) -> Option<f32> {
+        let base = view.cast::<u8>() as *mut u8;
+        if !lock(mutex, 800) {
+            return None;
+        }
+        let old_flag = std::ptr::read_volatile(base.add(CAPTURE_FLAG_OFFSET));
+        let before =
+            std::ptr::read_volatile(base.add(SAMPLE_COUNTER_OFFSET).cast::<u32>());
+        std::ptr::write_volatile(base.add(CAPTURE_FLAG_OFFSET), 1u8);
+        ReleaseMutex(mutex);
+
+        let deadline = Instant::now() + SAMPLE_TIMEOUT;
+        let mut next_signal = Instant::now();
+        let mut fresh = false;
+        let mut temperature = None;
+        while Instant::now() < deadline {
+            if Instant::now() >= next_signal {
+                SetEvent(event);
+                next_signal = Instant::now() + Duration::from_millis(100);
+            }
+            if lock(mutex, 20) {
+                let after =
+                    std::ptr::read_volatile(base.add(SAMPLE_COUNTER_OFFSET).cast::<u32>());
+                if after != before {
+                    let raw =
+                        std::ptr::read_volatile(base.add(TEMPERATURE_OFFSET).cast::<f32>());
+                    temperature = plausible(raw);
+                    fresh = true;
+                    std::ptr::write_volatile(base.add(CAPTURE_FLAG_OFFSET), old_flag);
+                    ReleaseMutex(mutex);
+                    break;
+                }
+                ReleaseMutex(mutex);
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        if !fresh {
+            // Restore the capture flag if no sample completed in time.
+            let restore_deadline = Instant::now() + Duration::from_millis(800);
+            while Instant::now() < restore_deadline {
+                if lock(mutex, 20) {
+                    std::ptr::write_volatile(base.add(CAPTURE_FLAG_OFFSET), old_flag);
+                    ReleaseMutex(mutex);
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+        temperature
+    }
+
+    /// Returns the CPU temperature from Radeon Software's CPU Metrics Server,
+    /// or `None` when that helper is not running/present or exposes no reading.
+    pub fn cpu_temperature() -> Option<f32> {
+        unsafe {
+            let mapping_name = wide(SHARED_MEMORY_NAME);
+            let mapping = OwnedHandle(OpenFileMappingW(
+                FILE_MAP_READ | FILE_MAP_WRITE,
+                0,
+                mapping_name.as_ptr(),
+            ));
+            if mapping.0 == 0 {
+                return None;
+            }
+            let view = MappedView(MapViewOfFile(
+                mapping.0,
+                FILE_MAP_READ | FILE_MAP_WRITE,
+                0,
+                0,
+                0,
+            ));
+            if view.0.is_null() {
+                return None;
+            }
+            let mutex_name = wide(&format!("{SHARED_MEMORY_NAME}_mutex"));
+            let mutex = OwnedHandle(OpenMutexW(MUTEX_ALL_ACCESS, 0, mutex_name.as_ptr()));
+            if mutex.0 == 0 {
+                return None;
+            }
+            let event_name = wide(&format!("{SHARED_MEMORY_NAME}_event"));
+            let event = OwnedHandle(OpenEventW(EVENT_ALL_ACCESS, 0, event_name.as_ptr()));
+            if event.0 == 0 {
+                return None;
+            }
+            sample(view.0, mutex.0, event.0)
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // WMI temperature sources (CPU)
 // ---------------------------------------------------------------------------
 
@@ -597,6 +775,7 @@ impl GpuTemperature {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum CpuSource {
     Unknown,
+    AmdMetrics,
     LibreHardwareMonitor,
     OpenHardwareMonitor,
     Acpi,
@@ -615,6 +794,15 @@ impl CpuTemperature {
     }
 
     fn sample(&mut self) -> Option<f32> {
+        // Native AMD path first: reading the Radeon Software metrics server's
+        // shared memory is fast and needs no extra software or admin rights.
+        if let Some(temp) = amd_metrics::cpu_temperature() {
+            self.source = CpuSource::AmdMetrics;
+            return Some(temp);
+        }
+        if self.source == CpuSource::AmdMetrics {
+            self.source = CpuSource::Unknown;
+        }
         // Retry a previously unavailable source only once per minute.
         if self.source == CpuSource::None {
             if let Some(at) = self.retry_at {
@@ -654,7 +842,7 @@ impl CpuTemperature {
                 }
                 self.source = CpuSource::Unknown;
             }
-            CpuSource::Unknown | CpuSource::None => {}
+            CpuSource::AmdMetrics | CpuSource::Unknown | CpuSource::None => {}
         }
         if self.source == CpuSource::Unknown {
             if let Some(result) = from_odm(wmi::libre_hardware_monitor(), self) {
@@ -790,6 +978,18 @@ mod tests {
         assert_eq!(pick_cpu_sensor(&rows(&[("CPU Package", 300.0)])), None);
         assert_eq!(pick_gpu_sensor(&rows(&[("Ambient", 25.0)])), None);
         assert_eq!(pick_cpu_sensor(&[]), None);
+    }
+
+    #[test]
+    fn decodes_amd_metrics_shared_memory_temperature() {
+        let mut view = vec![0u8; 0x1F8];
+        view[0x1E4..0x1E8].copy_from_slice(&57.5f32.to_le_bytes());
+        assert_eq!(amd_metrics::extract_temperature(&view), Some(57.5));
+        view[0x1E4..0x1E8].copy_from_slice(&(-1.0f32).to_le_bytes());
+        assert_eq!(amd_metrics::extract_temperature(&view), None);
+        view[0x1E4..0x1E8].copy_from_slice(&300.0f32.to_le_bytes());
+        assert_eq!(amd_metrics::extract_temperature(&view), None);
+        assert_eq!(amd_metrics::extract_temperature(&[]), None);
     }
 
     #[test]
