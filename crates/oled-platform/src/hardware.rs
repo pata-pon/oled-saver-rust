@@ -1,3 +1,4 @@
+use crate::temperatures::TemperatureService;
 use oled_core::HardwareMetrics;
 use std::mem;
 use std::time::SystemTime;
@@ -241,6 +242,7 @@ pub struct HardwareMonitorService {
     prev_user: u64,
     has_cpu_baseline: bool,
     gpu: Option<GpuCounters>,
+    temps: TemperatureService,
 }
 
 impl HardwareMonitorService {
@@ -251,6 +253,7 @@ impl HardwareMonitorService {
             prev_user: 0,
             has_cpu_baseline: false,
             gpu: open_gpu_counters(),
+            temps: TemperatureService::new(),
         };
         if let Some((idle, kernel, user)) = read_system_times() {
             service.prev_idle = idle;
@@ -296,6 +299,7 @@ impl HardwareMonitorService {
             gpu_load = gpu.cached_load;
             gpu_memory = gpu.cached_memory;
         }
+        let (cpu_temperature_c, gpu_temperature_c) = self.temps.sample();
         HardwareMetrics {
             timestamp: SystemTime::now(),
             cpu_load_percent: cpu,
@@ -304,6 +308,8 @@ impl HardwareMonitorService {
             memory_used_gb: mem_used,
             memory_total_gb: mem_total,
             gpu_memory_used_gb: gpu_memory,
+            cpu_temperature_c,
+            gpu_temperature_c,
             network_rx_bytes_per_sec: 0.0,
             network_tx_bytes_per_sec: 0.0,
         }

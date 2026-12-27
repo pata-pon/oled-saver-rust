@@ -965,6 +965,8 @@ pub struct HardwareMetrics {
     pub memory_used_gb: f32,
     pub memory_total_gb: f32,
     pub gpu_memory_used_gb: Option<f32>,
+    pub cpu_temperature_c: Option<f32>,
+    pub gpu_temperature_c: Option<f32>,
     pub network_rx_bytes_per_sec: f32,
     pub network_tx_bytes_per_sec: f32,
 }
@@ -979,6 +981,8 @@ impl Default for HardwareMetrics {
             memory_used_gb: 0.0,
             memory_total_gb: 0.0,
             gpu_memory_used_gb: None,
+            cpu_temperature_c: None,
+            gpu_temperature_c: None,
             network_rx_bytes_per_sec: 0.0,
             network_tx_bytes_per_sec: 0.0,
         }

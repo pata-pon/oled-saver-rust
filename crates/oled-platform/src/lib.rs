@@ -8,6 +8,7 @@ pub mod hardware;
 pub mod obs;
 pub mod startup;
 pub mod steam;
+pub mod temperatures;
 pub mod update;
 
 use oled_core::{FpsSnapshot, GameContext, HardwareMetrics};

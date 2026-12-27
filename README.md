@@ -53,8 +53,8 @@ All release artifacts are on the
 
 | File | Size | What it is |
 | --- | --- | --- |
-| `oled-saver-2.1.2-windows-x64-portable.zip` | ~1.35 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
-| `OledSaver-Setup-2.1.2.exe` | ~3.06 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
+| `oled-saver-2.2.0-windows-x64-portable.zip` | ~1.36 MB | Extract anywhere and run `oled-saver.exe`. Includes `tools/PresentMon.exe`, README, license notices. |
+| `OledSaver-Setup-2.2.0.exe` | ~3.07 MB | Per-user Inno Setup installer (no administrator rights). Installs to `%LOCALAPPDATA%\Programs\OLED Saver` with Start Menu entry and optional desktop shortcut. |
 
 - **Requirements:** Windows 10/11 x64 (developed and tested on Windows 11).
 - **No admin rights** are needed at runtime. Settings live in
@@ -244,6 +244,20 @@ and places the logo to its right, centred on the text).
   animated 3D extruded chart arcs, centre clock/date/uptime, circular
   component-icon badges with thick section-colour rings, and average/max
   readouts.
+- **Temperatures:** the CPU and GPU sections show a live `TEMP 54°C` line under
+  the average/max readout (`TEMP --` when that sensor is unavailable). **GPU**
+  temperature is read natively without extra software: AMD GPUs through the
+  Display Library PMLog interface (`atiadlxx.dll`, discrete GPU `Edge` sensor
+  preferred, APU `GFX`/`SoC` fallback) and NVIDIA GPUs through NVML
+  (`nvml.dll`). **CPU** temperature comes from `root\LibreHardwareMonitor` or
+  `root\OpenHardwareMonitor` WMI while LibreHardwareMonitor /
+  OpenHardwareMonitor is running, otherwise from the ACPI thermal zone
+  (`MSAcpi_ThermalZoneTemperature`); many desktop boards expose no ACPI
+  thermal zone, so CPU temperature shows `TEMP --` there unless one of those
+  tools is running. GPU sampling is a sub-millisecond vendor call each second
+  in the worker; WMI/ACPI CPU sampling runs on a separate background thread
+  (refreshed every ~4 s, failed sources retried once a minute) so the worker
+  and overlay never block on WMI.
 - **OBS badge:** a round badge with the OBS pinwheel orbits the main ring
   clockwise (9°/s from lower-left) **only while OBS Studio is open/running**.
   Its ring shows the state: **red** (pulsing) recording, **yellow** paused,
@@ -308,7 +322,8 @@ and places the logo to its right, centred on the text).
 
 - CPU (`GetSystemTimes`), memory (`GlobalMemoryStatusEx`), GPU load and
   dedicated memory via native PDH counters (`\GPU Engine(*)` and
-  `\GPU Adapter Memory(*)`, refreshed at 0.5 Hz to keep idle overhead low).
+  `\GPU Adapter Memory(*)`, refreshed at 0.5 Hz to keep idle overhead low),
+  plus CPU/GPU temperatures (see the overlay section above).
 - Worker samples metrics/FPS/OBS only while the hardware monitor is active; in
   tray-only mode it only tracks the foreground window once per second.
 - **FPS providers:** RTSS shared memory (`RTSSSharedMemoryV2`) when available;
@@ -343,7 +358,7 @@ wall time; idle scenarios use fresh settings (`{"darkMode":true}`) over
 | | GPU dedicated memory | 51.8 MB | 51.6 MB |
 | | Working set / Private | 54–55 / 52.6 MB | 53.4 / 55.2 MB |
 | | Handles / Threads | 1194 / 36 | 1105 / 33 |
-| **Release binary** | Size | 2,151,424 bytes | 2,249,728 bytes (+4.6 %; new multi-size icon + embedded exe icon/version resource + WinHTTP update checker) |
+| **Release binary** | Size | 2,151,424 bytes | 2,262,528 bytes (+5.2 %; embedded icon/version resource, WinHTTP update checker, temperature sensors) |
 
 What produced the improvement:
 
@@ -377,21 +392,23 @@ cargo build --release
 .\target\release\oled-saver.exe --hw-monitor
 ```
 
-**Tests:** 31 pass — 2 in `oled-app` (Quick Panel grid tiling for 1–20 monitors
+**Tests:** 34 pass — 2 in `oled-app` (Quick Panel grid tiling for 1–20 monitors
 on 1440p/1080p work areas, card containment & overlap checks), 14 in
 `oled-core` (settings normalization, fullscreen-pause default + schema 1 → 2
 migration, update-check settings default/roundtrip, settings backup recovery
 for corrupted/missing main file, dimming / schedule / sunset transitions, warm
 ramps, panel-care tracker/score, reminder timing, hotkey parsing, FPS
-accumulator/history) and 15 in `oled-platform` (DDC/CI capabilities + safe VCP
+accumulator/history) and 18 in `oled-platform` (DDC/CI capabilities + safe VCP
 probe, ambient sample no-op, gamma dim/warm ramp, display enumeration, display
 runtime add / geometry-update / transient-empty sync, FPS PresentMon parsing,
 OBS SHA-1/base64 vectors, WebSocket config + log-state parsing, Steam VDF
 parsing + exe matching, update version parsing/comparison, GitHub release JSON
-parsing, stored-update detection).
+parsing, stored-update detection, temperature plausibility + ACPI conversion,
+LibreHardwareMonitor/OpenHardwareMonitor CPU/GPU sensor selection, AMD ADL
+PMLog sensor selection).
 
 **Packaging** (`tools/package.ps1`): builds the portable zip in `dist/` and,
-when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.1.2.exe` from
+when Inno Setup 6 is installed, `dist/OledSaver-Setup-2.2.0.exe` from
 `packaging/oled-saver.iss`. `tools/make-icon.ps1` regenerates the app icon;
 `crates/oled-app/build.rs` embeds it into the exe resource (requires the
 Windows SDK `rc.exe`, which ships with the MSVC toolchain).
@@ -425,6 +442,18 @@ published newer release from live GitHub, showed the `Update available` OSD
 toast, stored `availableUpdate`/`availableUpdateUrl`, and displayed the yellow
 `GET UPDATE` button in Settings.
 
+**Temperature verification:** live on the AMD Radeon RX 9070 XT test machine,
+`TemperatureService` reported GPU `52–54 °C` from ADL PMLog in ~0.6 ms per
+sample (Edge sensor preferred over the APUs' GFX/SoC readings); the overlay
+rendered `TEMP 54°C` in the GPU section and `TEMP --` in the CPU section
+(the Ryzen desktop exposes neither an ACPI thermal zone nor
+LibreHardwareMonitor WMI). The WMI COM path was smoke-tested against
+`ROOT\CIMV2` (`Win32_Processor` name + numeric fields) after fixing WMI's
+~1 s blocking return: the query now polls with a short timeout and CPU/WMI
+sampling runs on a dedicated `oled-temp` background thread so the worker
+never stalls. Unit tests cover ACPI Kelvin conversion, plausibility bounds,
+ODM CPU/GPU sensor ranking and ADL PMLog sensor selection.
+
 **Upgrade / uninstall verification:** the installed 2.0.1 copy in
 `%LOCALAPPDATA%\Programs\OLED Saver` was upgraded in place to 2.0.2 and then
 to a running 2.0.3 (Setup closed the running app gracefully, restoring gamma),
@@ -445,7 +474,8 @@ kept the data by default and removed it with `/REMOVESETTINGS=1`.
 | `crates/oled-platform/src/dimming.rs` | Gamma/warm ramps, overlay/blackout engine, hardware DDC mode, recovery, modifiers, dynamic display runtime sync (hot-plug add/remove/geometry) |
 | `crates/oled-platform/src/ddc.rs` | DDC/CI physical monitor probe, VCP 0x10 get/set, readback, restore |
 | `crates/oled-platform/src/ambient.rs` | Optional ACPI ambient light sensor WMI service |
-| `crates/oled-platform/src/hardware.rs` | CPU / RAM / PDH GPU sampling |
+| `crates/oled-platform/src/hardware.rs` | CPU / RAM / PDH GPU sampling + temperature metrics |
+| `crates/oled-platform/src/temperatures.rs` | GPU temperatures (AMD ADL PMLog, NVIDIA NVML) and CPU temperatures (LibreHardwareMonitor/OpenHardwareMonitor WMI or ACPI thermal zone) on a background thread |
 | `crates/oled-platform/src/game.rs` | Steam discovery, foreground game / fullscreen detection |
 | `crates/oled-platform/src/display.rs` | Monitor enumeration, friendly model names, refresh rate |
 | `crates/oled-platform/src/fps.rs` | RTSS shared-memory + PresentMon providers |
@@ -493,6 +523,14 @@ kept the data by default and removed it with `/REMOVESETTINGS=1`.
 - PresentMon ETW needs elevation to capture other processes; without it (and
   without RTSS) the FPS badge shows `--` while a game is active.
 - Steam has no public FPS API; FPS relies on the passive providers above.
+- GPU temperatures need the AMD ADL (`atiadlxx.dll`) or NVIDIA NVML
+  (`nvml.dll`) DLL that ships with the graphics driver; Intel GPUs and systems
+  without either show `TEMP --`. CPU temperatures need
+  LibreHardwareMonitor/OpenHardwareMonitor running (WMI) or an ACPI thermal
+  zone; many desktop boards expose no ACPI thermal zone, so `TEMP --` is
+  expected there without one of those tools (reading Ryzen/Intel CPU package
+  sensors natively would require a kernel driver and admin rights, which this
+  app deliberately avoids).
 - OBS integration reads OBS's own WebSocket server config or latest session
   log; it never modifies OBS settings.
 

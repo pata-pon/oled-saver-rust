@@ -1197,6 +1197,12 @@ unsafe fn draw_ring(
         },
         format_range(history.iter().filter_map(|s| s.gpu_memory_used_gb.map(|v| v as f64)), " GB", 1),
     ];
+    let temp_texts = [
+        format!("TEMP {}", format_temperature(snapshot.metrics.cpu_temperature_c)),
+        format!("TEMP {}", format_temperature(snapshot.metrics.gpu_temperature_c)),
+        String::new(),
+        String::new(),
+    ];
     for section in 0..4 {
         let start = section as f32 * 90.0 + ring_rotation;
         let mid = start + 45.0;
@@ -1213,12 +1219,22 @@ unsafe fn draw_ring(
         let label_h = 15.0 * scale;
         let value_h = 34.0 * scale;
         let detail_h = 12.0 * scale;
+        let temp_h = 13.0 * scale;
+        let has_temp = section < 2;
         let gap = 2.0 * scale;
-        let total = label_h + gap + value_h + detail_h;
+        let total = label_h
+            + gap
+            + value_h
+            + detail_h
+            + if has_temp { 2.0 * scale + temp_h } else { 0.0 };
         let top = anchor.y - total / 2.0;
         draw_text_centered(rt, factory, brushes, &formats.label, labels[section], anchor.x, top + label_h / 2.0, radius * 0.5, label_h, label_color);
         draw_text_centered(rt, factory, brushes, &formats.value, &values[section], anchor.x, top + label_h + gap + value_h / 2.0, radius * 0.5, value_h, value_color);
         draw_text_centered(rt, factory, brushes, &formats.detail, &details[section], anchor.x, top + label_h + gap + value_h + detail_h / 2.0, radius * 0.55, detail_h, detail_color);
+        if has_temp {
+            let temp_y = top + label_h + gap + value_h + detail_h + 2.0 * scale + temp_h / 2.0;
+            draw_text_centered(rt, factory, brushes, &formats.label, &temp_texts[section], anchor.x, temp_y, radius * 0.5, temp_h, value_color);
+        }
         draw_icon_badge(rt, factory, brushes, cx, cy, radius, start, section, palette[section], scale, time, &icons[section], skin);
     }
     draw_core(rt, factory, formats, brushes, cx, cy, radius, scale, time, palette, skin);
@@ -1624,6 +1640,13 @@ unsafe fn draw_obs_widget(
         &D2D1_ELLIPSE { point: D2D_POINT_2F { x: px, y: py }, radiusX: r * 0.13, radiusY: r * 0.13 },
         &brush(rt, brushes, Color::rgb(22, 24, 29).alpha(0.95)),
     );
+}
+
+fn format_temperature(value: Option<f32>) -> String {
+    match value {
+        Some(temp) => format!("{temp:.0}°C"),
+        None => "--".to_string(),
+    }
 }
 
 fn format_range<I: Iterator<Item = f64>>(values: I, unit: &str, decimals: usize) -> String {
